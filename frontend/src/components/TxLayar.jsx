@@ -1,23 +1,24 @@
-// Layar hasil pencatatan: Pending → Confirmed / Failed / Rejected (state UI Session 10).
-import { useState } from 'react';
-import { AppBar, Ikon, useToast } from './ui.jsx';
+// Layar hasil pencatatan untuk dapur, kurir, Puskesmas, dan laporan insiden:
+// memeriksa → menunggu konfirmasi → tercatat (bukti dari receipt) | koneksi terputus | dibatalkan kontrak.
+// Sukses hanya ditampilkan setelah receipt diterima. Alur PIC sekolah memakai layar sendiri (pages/sekolah).
+import { AppBar, Gambar, Ikon } from './ui.jsx';
+import { KartuBukti, KartuRespons, LayarHasil } from './Alur.jsx';
+import { ikonKoneksiPutus } from './aset.js';
 import { useSesi } from '../lib/sesi.jsx';
-import { angkaID, jam, jamDetik, pendek } from '../lib/format.js';
+import { jam } from '../lib/format.js';
 
 export default function TxLayar({ tx, teks, onSelesai, labelSelesai = 'Kembali ke Beranda', onKembali, onUlang, aksiDitolak }) {
-  const { kontrak } = useSesi();
-  const [buka, setBuka] = useState(false);
-  const [toast, tampil] = useToast();
+  const { profil } = useSesi();
 
   if (tx.tahap === 'memeriksa' || tx.tahap === 'menunggu') {
     const kirim = tx.tahap === 'menunggu';
     return (
       <>
-        <AppBar judul="Hasil pencatatan" />
+        <AppBar judul="Mencatat ke blockchain" sub="Jangan tutup aplikasi" />
         <div className="status-wrap" role="status" aria-live="polite">
           <div className="spinner" aria-hidden="true" />
           <h2>{teks.menunggu}</h2>
-          <p>Biasanya hanya beberapa detik. Jangan tutup aplikasi.</p>
+          <p>Biasanya hanya beberapa detik. Hasil baru ditampilkan setelah blok mengonfirmasi.</p>
           <ol className="steps">
             <li className={kirim ? 'done' : 'now'}><span className="ic">{kirim && <Ikon n="check" />}</span><span>{kirim ? `Dikirim · ${jam(tx.dikirim)}` : 'Memeriksa aturan smart contract'}</span></li>
             <li className={kirim ? 'now' : 'todo'}><span className="ic" /><span>Menunggu konfirmasi jaringan</span></li>
@@ -30,32 +31,11 @@ export default function TxLayar({ tx, teks, onSelesai, labelSelesai = 'Kembali k
 
   if (tx.tahap === 'tercatat') {
     const b = tx.bukti;
-    const salin = async () => {
-      try { await navigator.clipboard.writeText(b.txHash); tampil('ID transaksi disalin.'); } catch { tampil(`Salin manual: ${b.txHash}`); }
-    };
     return (
-      <>
-        <AppBar judul="Hasil pencatatan" />
-        <div className="status-wrap" role="status">
-          <div className="badge-big ok"><Ikon n="check" /></div>
-          <h2>{teks.tercatat}</h2>
-          <p>{typeof teks.pesan === 'function' ? teks.pesan(b) : teks.pesan}</p>
-          <div className="card tx">
-            <button type="button" className="tx-toggle" aria-expanded={buka} onClick={() => setBuka(!buka)}>Lihat detail pencatatan<Ikon n="chev" /></button>
-            {buka && (
-              <dl className="kv">
-                <dt>ID transaksi</dt><dd className="mono">{pendek(b.txHash, 10, 6)} <button type="button" className="mini" onClick={salin}><Ikon n="copy" />Salin</button></dd>
-                <dt>Blok</dt><dd>#{angkaID(b.blok)}</dd>
-                <dt>Waktu tercatat</dt><dd>{jamDetik(b.waktu)}</dd>
-                <dt>Gas</dt><dd>{angkaID(b.gas)}</dd>
-                <dt>Jaringan</dt><dd>MBG-Chain {kontrak?.jaringan} · chainId {kontrak?.chainId}</dd>
-              </dl>
-            )}
-          </div>
-        </div>
-        <div className="actions aksi-tx"><button type="button" className="btn primary block" onClick={onSelesai}>{labelSelesai}</button></div>
-        {toast}
-      </>
+      <LayarHasil nada="ok" judul={teks.tercatat} pesan={typeof teks.pesan === 'function' ? teks.pesan(b) : teks.pesan}
+        aksi={<button type="button" className="btn primary block" onClick={onSelesai}>{labelSelesai}</button>}>
+        <KartuBukti bukti={b} pencatat={profil?.nama} />
+      </LayarHasil>
     );
   }
 
@@ -63,34 +43,29 @@ export default function TxLayar({ tx, teks, onSelesai, labelSelesai = 'Kembali k
   if (e.jenis === 'jaringan') {
     return (
       <>
-        <AppBar judul="Hasil pencatatan" />
+        <AppBar judul="Belum tercatat" sub="Koneksi ke jaringan MBG-Chain" />
         <div className="status-wrap" role="alert">
-          <div className="badge-big bad"><Ikon n="x" /></div>
-          <h2>Pencatatan gagal</h2>
-          <p>Koneksi ke jaringan MBG-Chain terputus sebelum data tercatat. Tidak ada perubahan yang tersimpan.</p>
+          <Gambar src={ikonKoneksiPutus} w={72} />
+          <h2>Koneksi terputus</h2>
+          <p>Pencatatan belum tersimpan di blockchain. Isianmu tetap ada; coba lagi saat sinyal pulih.</p>
         </div>
         <div className="actions aksi-tx">
-          <button type="button" className="btn secondary" onClick={onKembali}>Kembali</button>
-          <button type="button" className="btn primary" onClick={onUlang}>Coba lagi</button>
+          <div className="aksi-tombol">
+            <button type="button" className="btn secondary" onClick={onKembali}>Kembali</button>
+            <button type="button" className="btn primary" onClick={onUlang}>Coba lagi</button>
+          </div>
         </div>
       </>
     );
   }
   const batas = e.kode === 'BatasWaktuTerlewati' && e.detail ? Number(e.detail.batasKonsumsi ?? e.detail[0]) : 0;
   return (
-    <>
-      <AppBar judul="Hasil pencatatan" />
-      <div className="status-wrap" role="alert">
-        <div className="badge-big bad"><Ikon n="x" /></div>
-        <h2>{teks.ditolak || 'Ditolak sistem'}</h2>
-        <p>{batas ? `Batas konsumsi (${jam(batas)}) sudah terlewati. Batch ini tidak boleh disajikan.` : e.message}</p>
-        {e.kode && <p className="muted" style={{ fontSize: 12.5 }}>Kode dari smart contract: <span className="mono">{e.kode}</span></p>}
-      </div>
-      <div className="actions aksi-tx">
-        {aksiDitolak && e.kode === aksiDitolak.kode
-          ? <button type="button" className="btn primary block" onClick={aksiDitolak.onClick}>{aksiDitolak.label}</button>
-          : <button type="button" className="btn primary block" onClick={onKembali}>Kembali</button>}
-      </div>
-    </>
+    <LayarHasil nada="bad" gagal judul={teks.ditolak || 'Pencatatan tidak tercatat'}
+      pesan={batas ? `Batas konsumsi (${jam(batas)}) sudah terlewati. Batch ini tidak boleh disajikan.` : e.message}
+      aksi={aksiDitolak && e.kode === aksiDitolak.kode
+        ? <button type="button" className="btn primary block" onClick={aksiDitolak.onClick}>{aksiDitolak.label}</button>
+        : <button type="button" className="btn primary block" onClick={onKembali}>Kembali</button>}>
+      <KartuRespons kode={e.kode} waktu={tx.waktuGagal} />
+    </LayarHasil>
   );
 }

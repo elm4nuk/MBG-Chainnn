@@ -3,7 +3,7 @@
 // hanya komposisi yang berubah sesuai lebar layar.
 import { Link, useLocation } from 'react-router-dom';
 import { useSesi } from '../lib/sesi.jsx';
-import { Ikon } from './ui.jsx';
+import { Ikon, IkonMenu } from './ui.jsx';
 
 function aktif(items, i, path) {
   const t = items[i];
@@ -30,7 +30,7 @@ export default function TataLetak({ items, peran, children }) {
             const sedang = aktif(items, i, pathname);
             return (
               <Link key={t.ke} to={t.ke} className="side-link" aria-current={sedang ? 'page' : undefined}>
-                <Ikon n={t.ikon} /><span>{t.label}</span>
+                <IkonMenu n={t.ikon} /><span>{t.label}</span>
               </Link>
             );
           })}

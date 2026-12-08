@@ -18,10 +18,10 @@ HASIL = []
 # (nama peran, ID petugas atau None untuk publik, [(nama halaman, hash route, teks yang ditunggu)])
 SKENARIO = [
     ('publik', None, [
-        ('masuk', '/masuk', 'Masuk petugas'),
+        ('masuk', '/masuk', 'Masuk sebagai petugas'),
         ('pantau', '/pantau', 'Status distribusi batch'),
         ('verifikasi', '/verifikasi/B-0005', 'Bukti di blockchain'),
-        ('pindai_publik', '/verifikasi', 'Atau masukkan kode batch'),
+        ('pindai_publik', '/verifikasi', 'Atau ketik kode batch'),
     ]),
     ('sekolah', 'PIC-RI03-021', [
         ('beranda', '/sekolah', 'Pindai QR batch'),

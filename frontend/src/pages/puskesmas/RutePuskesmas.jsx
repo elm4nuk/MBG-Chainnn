@@ -5,25 +5,23 @@ import Profil from '../Profil.jsx';
 import Lapor from '../sekolah/Lapor.jsx';
 import { TABS_PUSKESMAS } from '../tabs.js';
 import { useMuat, useSesi } from '../../lib/sesi.jsx';
-import { jam, tanggal } from '../../lib/format.js';
-import { AppBar, Halaman, Hero, Ikon, InfoBatch, ItemBatch, Kosong, Pesan, Riwayat, Skeleton, Statistik, TabBar, TataDetail, useKelayakan } from '../../components/ui.jsx';
+import { jam } from '../../lib/format.js';
+import { AppBar, BilahAksi, Halaman, Hero, Ikon, InfoBatch, ItemBatch, KepalaBeranda, Kosong, Pesan, Riwayat, Skeleton, Statistik, TabBar, TataDetail, useKelayakan } from '../../components/ui.jsx';
 import { BuktiBatch } from '../../components/Bukti.jsx';
-import { PemindaiQR } from '../../components/Qr.jsx';
+import { PemindaiQR, periksaKodeBatch } from '../../components/Qr.jsx';
 
 function Beranda() {
-  const { klien, profil, sekarang, detak } = useSesi();
+  const { klien, detak } = useSesi();
   const nilaiK = useKelayakan();
   const { data, loading, error, reload } = useMuat(() => klien.semuaBatch(), []);
   useEffect(() => { if (detak && detak % 2 === 0) reload(true); }, [detak]);
-  const now = sekarang();
   const semua = (data || []).map((b) => ({ b, k: nilaiK(b) })).sort((p, q) => q.b.id - p.b.id);
   const insiden = semua.filter((x) => x.b.jumlahInsiden > 0);
   const disajikan = semua.filter((x) => x.b.status === 4 && !x.b.jumlahInsiden);
   return (
     <Halaman>
-      <AppBar judul={profil.organisasi} eyebrow="Petugas Puskesmas" />
-      <div className="content">
-        <div className="date">{tanggal(now)} · pukul {jam(now)}</div>
+      <KepalaBeranda />
+      <div className="content beranda">
         {data && (
           <Statistik label="Ringkasan insiden" items={[
             { label: 'Batch dengan insiden', nilai: insiden.length, nada: insiden.length ? 'bad' : 'netral', ket: 'Perlu ditelusuri' },
@@ -72,8 +70,8 @@ function Detail() {
   const { b, laporan } = data;
   return (
     <Halaman>
-      <AppBar judul={`Batch ${b.kode}`} eyebrow={b.sekolah} kembali="/puskesmas" />
-      <div className="content">
+      <AppBar judul={`Batch ${b.kode}`} sub={`${b.dapur} → ${b.sekolah}`} kembali="/puskesmas" />
+      <div className={`content${b.status >= 3 ? ' ber-bilah' : ''}`}>
         <TataDetail
           utama={<>
             <Hero b={b} k={nilaiK(b)} />
@@ -91,22 +89,31 @@ function Detail() {
             <InfoBatch b={b} />
           </>}
           samping={<>
-            <Riwayat b={b} />
+            <Riwayat b={b} k={nilaiK(b)} />
             <BuktiBatch kode={b.kode} />
           </>} />
       </div>
-      {b.status >= 3 && <div className="actions"><Link to={`/puskesmas/lapor?kode=${b.kode}`} className="btn primary"><Ikon n="flag" />Laporkan insiden</Link></div>}
+      {b.status >= 3 && (
+        <BilahAksi petunjuk="Laporan insiden tertaut ke riwayat batch ini.">
+          <Link to={`/puskesmas/lapor?kode=${b.kode}`} className="btn primary"><Ikon n="flag" />Laporkan insiden</Link>
+        </BilahAksi>
+      )}
     </Halaman>
   );
 }
 
 function Cari() {
   const nav = useNavigate();
+  const { klien } = useSesi();
   return (
-    <Halaman>
-      <AppBar judul="Cari batch" kembali="/puskesmas" kamera />
-      <PemindaiQR onKode={(kode) => nav(`/puskesmas/batch/${kode}`)} petunjuk="Pindai QR pada wadah atau label batch." />
-      <TabBar items={TABS_PUSKESMAS} />
+    <Halaman gelap>
+      <PemindaiQR judul="Cari batch" kembali="/puskesmas" petunjuk="Pindai QR pada wadah atau label batch"
+        onKode={async (kode) => {
+          const { batch, galat } = await periksaKodeBatch(klien, kode);
+          if (galat) return galat;
+          nav(`/puskesmas/batch/${batch.kode}`);
+          return null;
+        }} />
     </Halaman>
   );
 }

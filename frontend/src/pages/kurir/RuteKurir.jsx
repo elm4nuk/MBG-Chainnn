@@ -3,16 +3,22 @@ import Profil from '../Profil.jsx';
 import { TABS_KURIR } from '../tabs.js';
 import BerandaKurir from './Beranda.jsx';
 import DetailKurir from './Detail.jsx';
-import { AppBar, Halaman, TabBar } from '../../components/ui.jsx';
-import { PemindaiQR } from '../../components/Qr.jsx';
+import { Halaman } from '../../components/ui.jsx';
+import { PemindaiQR, periksaKodeBatch } from '../../components/Qr.jsx';
+import { useSesi } from '../../lib/sesi.jsx';
 
 function PindaiKurir() {
   const nav = useNavigate();
+  const { klien } = useSesi();
   return (
-    <Halaman>
-      <AppBar judul="Pindai QR untuk mengambil" kembali="/kurir" kamera />
-      <PemindaiQR onKode={(kode) => nav(`/kurir/batch/${kode}`)} petunjuk="Arahkan kamera ke label QR pada wadah di dapur." />
-      <TabBar items={TABS_KURIR} />
+    <Halaman gelap>
+      <PemindaiQR judul="Pindai QR untuk mengambil" kembali="/kurir" petunjuk="Arahkan kamera ke label QR pada wadah di dapur"
+        onKode={async (kode) => {
+          const { batch, galat } = await periksaKodeBatch(klien, kode);
+          if (galat) return galat;
+          nav(`/kurir/batch/${batch.kode}`);
+          return null;
+        }} />
     </Halaman>
   );
 }

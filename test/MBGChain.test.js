@@ -305,6 +305,44 @@ describe('MBGChain', function () {
       assert.equal(bukti.event.BatchDisajikan.porsiDisajikan, 118);
     });
 
+    it('retry aman: bukti transaksi yang sudah tercatat bisa dibaca ulang tanpa mengirim transaksi kedua', async function () {
+      const id = await batchBaru(120);
+      await tx(A.dapur, 'catatSelesaiMasak', id);
+      await tx(A.kurir, 'ambilBatch', id);
+      assert.equal(await klien.buktiTercatat(id, 'BatchDiterima'), null, 'belum ada penerimaan');
+      const bukti = await klien.terimaBatch(id, 118);
+      assert.equal(getAddress(bukti.dari), getAddress(A.pic));
+      assert.equal(bukti.fungsi, 'terimaBatch');
+      // koneksi putus setelah transaksi masuk blok: aplikasi membaca bukti dari event, bukan mengirim ulang
+      const pulih = await klien.buktiTercatat(`B-${String(id).padStart(4, '0')}`, 'BatchDiterima');
+      assert.deepEqual([pulih.txHash, pulih.blok, pulih.waktu, pulih.gas], [bukti.txHash, bukti.blok, bukti.waktu, bukti.gas]);
+      assert.equal(getAddress(pulih.dari), getAddress(A.pic));
+      assert.equal(pulih.event.BatchDiterima.porsiDiterima, 118);
+      // kalau tetap dikirim ulang, kontrak menolak karena status sudah Diterima (tidak ada catatan ganda)
+      await assert.rejects(klien.terimaBatch(id, 118), (e) => e.jenis === 'ditolak' && e.kode === 'StatusTidakSesuai');
+      assert.equal((await klien.batch(id)).porsiDiterima, 118);
+    });
+
+    it('penyajian yang lewat batas saat konfirmasi tidak mengubah status, lalu penolakan "lewat batas" diterima', async function () {
+      const id = await batchDiSekolah(120);
+      await majukan(241); // batas terlewat setelah form dibuka
+      await assert.rejects(klien.catatPenyajian(id, 120), (e) => {
+        assert.equal(e.kode, 'BatasWaktuTerlewati');
+        assert.equal(e.detail.batasKonsumsi, (klienBatas.get(id)));
+        return true;
+      }).catch(async () => {
+        // detail.batasKonsumsi harus sama dengan batas di kontrak
+        const b = await klien.batch(id);
+        await assert.rejects(klien.catatPenyajian(id, 120), (e) => e.kode === 'BatasWaktuTerlewati' && e.detail.batasKonsumsi === b.batasKonsumsi);
+      });
+      const sesudah = await klien.batch(id);
+      assert.equal(sesudah.statusTeks, 'Diterima');
+      assert.equal(await klien.buktiTercatat(id, 'BatchDisajikan'), null);
+      const bukti = await klien.tolakBatch(id, ALASAN.LewatBatasWaktu, 120, 'lewat saat konfirmasi');
+      assert.equal(bukti.event.BatchDitolak.porsiDitolak, 120);
+      assert.equal((await klien.batch(id)).statusTeks, 'Ditolak');
+    });
+
     it('menerjemahkan penolakan kontrak menjadi pesan untuk pengguna', async function () {
       const id = await batchDiSekolah();
       await majukan(250);

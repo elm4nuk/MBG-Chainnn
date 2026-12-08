@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSesi } from '../lib/sesi.jsx';
-import { jam } from '../lib/format.js';
+import { jam, sebutanPeran } from '../lib/format.js';
 import { AppBar, Halaman, Ikon, InfoJaringan, TabBar, useToast } from '../components/ui.jsx';
 
 /** Alat demo presentasi: memajukan jam blockchain lokal agar batas 4 jam bisa diperlihatkan tanpa menunggu. */
@@ -40,11 +40,11 @@ export default function Profil({ tabs, lebar }) {
   const nav = useNavigate();
   return (
     <Halaman lebar={lebar}>
-      <AppBar judul="Profil" eyebrow={profil.peran} />
+      <AppBar judul="Profil" sub={sebutanPeran(profil)} />
       <div className="content sempit">
         <section className="card">
           <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            <div className="mark" style={{ width: 48, height: 48, borderRadius: 14 }}><Ikon n={profil.admin ? 'shield' : 'user'} /></div>
+            <div className="mark"><Ikon n={profil.admin ? 'shield' : 'user'} /></div>
             <div><h2 style={{ fontSize: 18 }}>{profil.nama}</h2><p className="muted" style={{ margin: 0, fontSize: 14 }}>{profil.organisasi || 'Badan Gizi Nasional'}</p></div>
           </div>
           <dl className="kv">

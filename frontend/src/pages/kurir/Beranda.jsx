@@ -2,16 +2,15 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useMuat, useSesi } from '../../lib/sesi.jsx';
-import { jam, tanggal } from '../../lib/format.js';
-import { AppBar, Halaman, Ikon, ItemBatch, Kosong, Pesan, Skeleton, Statistik, TabBar, useKelayakan } from '../../components/ui.jsx';
+import { jam } from '../../lib/format.js';
+import { Halaman, Ikon, ItemBatch, KepalaBeranda, Kosong, Pesan, Skeleton, Statistik, TabBar, useKelayakan } from '../../components/ui.jsx';
 import { TABS_KURIR } from '../tabs.js';
 
 export default function BerandaKurir() {
-  const { klien, profil, sekarang, detak } = useSesi();
+  const { klien, profil, detak } = useSesi();
   const nilaiK = useKelayakan();
   const { data, loading, error, reload } = useMuat(() => klien.semuaBatch(), []);
   useEffect(() => { if (detak && detak % 2 === 0) reload(true); }, [detak]);
-  const now = sekarang();
   const saya = (b) => b.akun.kurir.toLowerCase() === profil.akun.toLowerCase();
   const semua = (data || []).map((b) => ({ b, k: nilaiK(b) }));
   const siap = semua.filter((x) => x.b.status === 1).sort((p, q) => p.k.batas - q.k.batas);
@@ -20,9 +19,8 @@ export default function BerandaKurir() {
 
   return (
     <Halaman>
-      <AppBar judul={profil.nama} eyebrow={`Kurir · ${profil.organisasi}`} />
-      <div className="content">
-        <div className="date">{tanggal(now)} · pukul {jam(now)}</div>
+      <KepalaBeranda />
+      <div className="content beranda">
         {data && (
           <Statistik label="Ringkasan tugas kurir" items={[
             { label: 'Sedang Anda antar', nilai: antar.length, nada: 'pend', ket: 'Serahkan ke sekolah tujuan' },

@@ -2,8 +2,8 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useMuat, useSesi } from '../../lib/sesi.jsx';
-import { jam, tanggal } from '../../lib/format.js';
-import { AppBar, Halaman, Ikon, ItemBatch, Kosong, Pesan, Skeleton, Statistik, TabBar, useKelayakan } from '../../components/ui.jsx';
+import { jam } from '../../lib/format.js';
+import { Halaman, Ikon, ItemBatch, KepalaBeranda, Kosong, Pesan, Skeleton, Statistik, TabBar, useKelayakan } from '../../components/ui.jsx';
 import { TABS_DAPUR } from '../tabs.js';
 
 function Bagian({ judul, sub, isi, meta }) {
@@ -17,20 +17,18 @@ function Bagian({ judul, sub, isi, meta }) {
 }
 
 export default function BerandaDapur() {
-  const { klien, profil, sekarang, detak } = useSesi();
+  const { klien, profil, detak } = useSesi();
   const nilaiK = useKelayakan();
   const { data, loading, error, reload } = useMuat(() => klien.daftarBatch({ dapurId: profil.organisasiId }), [profil.organisasiId]);
   useEffect(() => { if (detak && detak % 2 === 0) reload(true); }, [detak]);
-  const now = sekarang();
   const semua = (data || []).map((b) => ({ b, k: nilaiK(b) })).sort((p, q) => q.b.id - p.b.id);
   const per = (s) => semua.filter((x) => s.includes(x.b.status));
   const waktu = (b, t) => jam(b.riwayat.find((r) => r.tahap === t)?.waktu);
 
   return (
     <Halaman>
-      <AppBar judul={profil.organisasi} eyebrow="Petugas dapur" />
-      <div className="content">
-        <div className="date">{tanggal(now)} · pukul {jam(now)}</div>
+      <KepalaBeranda />
+      <div className="content beranda">
         {data && (
           <Statistik label="Ringkasan batch dapur" items={[
             { label: 'Belum dimasak', nilai: per([0]).length, nada: 'netral', ket: 'Catat selesai masak' },

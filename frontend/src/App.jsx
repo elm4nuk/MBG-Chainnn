@@ -1,4 +1,5 @@
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { SesiProvider, useSesi } from './lib/sesi.jsx';
 import { berandaUntuk } from './lib/format.js';
 import { AppBar, Halaman, Ikon, Skeleton } from './components/ui.jsx';
@@ -19,17 +20,17 @@ function Gangguan() {
   const demoBrowser = import.meta.env.MODE === 'pages';
   return (
     <Halaman>
-      <AppBar judul="MBG-Chain" />
+      <AppBar judul="MBG-Chain" sub="Jejak makan bergizi, dari dapur ke kelas" />
       <div className="status-wrap" role="alert">
         <div className="badge-big bad"><Ikon n={belum ? 'info' : 'x'} /></div>
         <h2>{belum ? 'Kontrak belum di-deploy' : 'Tidak terhubung ke jaringan'}</h2>
         <p>{demoBrowser
           ? `Blockchain demo di browser gagal disiapkan${pesan ? `: ${pesan}` : '.'} Muat ulang halaman untuk mencoba lagi.`
           : belum
-            ? 'Jalankan npm run chain, lalu npm run deploy dan npm run seed di folder mbg-chain, kemudian muat ulang halaman ini.'
+            ? 'Jalankan npm run chain, lalu npm run deploy dan npm run seed di folder proyek, kemudian muat ulang halaman ini.'
             : 'Node blockchain di 127.0.0.1:8545 tidak menjawab atau kontrak tidak ditemukan. Pastikan npm run chain masih berjalan.'}</p>
       </div>
-      <div className="actions"><button type="button" className="btn primary block" onClick={coba}><Ikon n="refresh" />Coba lagi</button></div>
+      <div className="actions aksi-tx"><div className="aksi-tombol"><button type="button" className="btn primary" onClick={coba}><Ikon n="refresh" />Coba lagi</button></div></div>
     </Halaman>
   );
 }
@@ -64,10 +65,17 @@ function Awal() {
   return <Navigate to={profil ? berandaUntuk(profil) : '/masuk'} replace />;
 }
 
+function GulirKeAtas() {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return null;
+}
+
 export default function App() {
   return (
     <HashRouter>
       <SesiProvider>
+        <GulirKeAtas />
         <Siap>
           <Routes>
             <Route path="/masuk" element={<Masuk />} />

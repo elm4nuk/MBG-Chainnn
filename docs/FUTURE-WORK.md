@@ -7,7 +7,7 @@ Bahan bagian *Discussion / Future Work* paper IEEE. Disusun dari keterbatasan di
 | Komponen sekarang | Status | Rencana | Catatan |
 |---|---|---|---|
 | Ganache 7.9 (chain lokal & unit test) | Consensys menghentikan Truffle dan Ganache sejak akhir 2023 | **Sudah diganti** Hardhat 3 Network (`hardhat.config.js`, hardfork shanghai, mnemonic sama sehingga alamat dan gas tetap) | Ganache versi browser masih dipakai khusus demo online, karena Hardhat/Anvil tidak berjalan di browser. Alternatif berikutnya: Tevm (EVM di browser berbasis viem). |
-| Web3.js 4.16 (`client/mbgchain.js`) | ChainSafe mengarsipkan Web3.js pada Maret 2025 | **Sudah diganti** viem 2.56 | API klien dipertahankan sehingga layar React tidak berubah; 25 unit test dan E2E menjadi pengaman migrasi. |
+| Web3.js 4.16 (`client/mbgchain.js`) | ChainSafe mengarsipkan Web3.js pada Maret 2025 | **Sudah diganti** viem 2.56 | API klien dipertahankan saat migrasi; layar PIC kemudian diperbarui mengikuti Figma Hi-Fi MVP v2. Tes unit dan E2E menjadi pengaman regresi. |
 
 ## 2. Keamanan dan tata kelola
 
@@ -32,7 +32,7 @@ Bahan bagian *Discussion / Future Work* paper IEEE. Disusun dari keterbatasan di
 
 - PWA (mis. `vite-plugin-pwa`) agar kurir dan PIC sekolah bisa memasang aplikasi di HP dan tetap membuka data terakhir saat sinyal lemah.
 - Kamera QR di HP membutuhkan HTTPS (sudah tersedia `npm run demo:start:https` dengan sertifikat lokal; demo online di GitHub Pages sudah HTTPS).
-- Usability test 3–5 PIC sekolah memakai template Session 10.
+- Usability test 3–5 PIC sekolah memakai alur Figma Hi-Fi MVP v2.
 
 ## 6. Bukti serah terima
 

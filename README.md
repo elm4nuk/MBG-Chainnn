@@ -14,7 +14,7 @@ Aplikasi React (frontend/) ──► client/mbgchain.js (viem) ──► node EV
 - **Jaringan berizin.** Hanya petugas yang didaftarkan admin BGN yang bisa mencatat. Membaca data terbuka untuk siapa pun (verifikasi publik oleh orang tua/pengawas).
 - **Penerima menandatangani serah terima.** Kurir mencatat saat mengambil batch, PIC sekolah mencatat saat menerima.
 - **Aturan 4 jam memakai waktu blok**, bukan jam perangkat pengguna. Penyajian setelah batas ditolak kontrak.
-- **Tanpa pop-up dompet.** Akun petugas dikelola jaringan (di prototype: akun node Hardhat lokal), sesuai desain UI Session 10.
+- **Tanpa pop-up dompet.** Akun petugas dikelola jaringan (di prototipe: akun node Hardhat lokal).
 
 ## Struktur folder
 
@@ -22,12 +22,12 @@ Aplikasi React (frontend/) ──► client/mbgchain.js (viem) ──► node EV
 |---|---|
 | `contracts/MBGChain.sol` | Smart contract (Solidity ^0.8.24) |
 | `client/mbgchain.js` | Penghubung aplikasi ↔ kontrak (viem), dipakai React, script, dan test |
-| `frontend/` | Aplikasi web React.js + Vite (workspace npm), desain dari UI design Session 10 |
+| `frontend/` | Aplikasi web React + Vite (workspace npm), layar PIC sekolah mengikuti Figma Hi-Fi MVP v2 |
 | `scripts/compile.js` · `deploy.js` | Kompilasi dengan solc-js dan deploy dengan viem |
 | `scripts/chain.js` · `seed.js` · `demo.js` | Blockchain lokal Hardhat (`hardhat.config.js`), data demo, demo alur kritis tanpa UI |
 | `scripts/start-demo.js` | Launcher lokal: cek port → tunggu RPC → deploy → seed → Vite |
 | `scripts/uji-e2e.js` · `proses.js` | Runner browser dengan chain uji terpisah dan pengelolaan proses lokal |
-| `test/MBGChain.test.js` | 25 unit test (Mocha) + tabel pemakaian gas |
+| `test/` | Tes kontrak, klien viem, aturan alur PIC, dan tabel pemakaian gas (Mocha) |
 | `tools/e2e_playwright.py` | Uji end-to-end aplikasi di browser (opsional, Python + Playwright) |
 | `tools/responsif_playwright.py` | Pemeriksaan tata letak 375 / 768 / 1024 / 1440 px untuk semua peran |
 
@@ -39,7 +39,7 @@ Untuk presentasi di Mac, ikuti langkah lengkap di [DEMO-MAC.md](DEMO-MAC.md) (pe
 
 ```bash
 npm install          # sekali: kontrak, klien, dan aplikasi React
-npm test             # compile + 25 unit test + tabel gas
+npm test             # compile + 31 unit test + tabel gas
 
 npm run demo:start   # cara termudah: chain, deploy, seed, dan app dalam satu terminal
 ```
@@ -87,7 +87,8 @@ Satu aplikasi dan satu sumber data (smart contract) untuk semua ukuran layar; ha
 | Tablet, 768–1023 px | Rail ringkas di kiri | Statistik dan daftar melebar; formulir transaksi tampil sebagai dialog di tengah |
 | Desktop, 1024 px ke atas | Sidebar permanen + identitas akun + status jaringan | Daftar batch sebagai baris terstruktur, detail batch dua kolom (status & data | riwayat & bukti transaksi), tombol aksi di kanan header |
 
-- Halaman **Masuk** berupa hero alur batch (SPPG → Kurir → Sekolah → Disajikan) dan kartu masuk; di HP hero dipadatkan agar formulir langsung terlihat.
+- Halaman **Masuk** memakai identitas toska MBG-Chain, kartu petugas, pilihan akun demo, dan akses publik tanpa login.
+- Alur PIC sekolah mengikuti [Figma Hi-Fi MVP v2](https://www.figma.com/design/bKGCDsq605QwNnBYpg7HrM/MBG-Chain---Prototype-Hi-Fi--MVP--v2?node-id=1-222): Beranda → Pindai/Detail → Terima, Sajikan, atau Tolak → Tinjau → bukti transaksi. Penerimaan terlambat tetap dicatat; penyajian lewat batas ditolak kontrak.
 - **Bukti transaksi** menampilkan event, waktu, pelaku (akun penanda tangan transaksi), nomor blok, dan hash. Di halaman petugas bagian ini dilipat agar layar fokus pada tindakan.
 - Animasi hanya CSS (muncul ±220 ms, drawer, sheet, umpan balik transaksi) dan dimatikan otomatis bila sistem meminta *reduce motion*.
 
@@ -96,7 +97,7 @@ Satu aplikasi dan satu sumber data (smart contract) untuk semua ukuran layar; ha
 https://elm4nuk.github.io/MBG-Chainnn/ menjalankan aplikasi yang sama tanpa server: blockchain Ganache versi browser berjalan **di browser pengunjung** (Hardhat dan Anvil tidak bisa berjalan di browser) (`frontend/src/lib/chainBrowser.js`). Saat halaman dibuka, kontrak MBGChain di-deploy dengan Web3.js lalu diisi data demo yang sama dengan `npm run seed` (`client/skenario-demo.js`), butuh beberapa detik.
 
 - Data hanya ada di tab tersebut dan kembali ke awal saat halaman dimuat ulang; setiap pengunjung punya chain sendiri.
-- Prototype klik Session 10 (bingkai iPhone) tetap ada di https://elm4nuk.github.io/MBG-Chainnn/prototype/.
+- Arsip prototipe klik Session 10 tetap ada di https://elm4nuk.github.io/MBG-Chainnn/prototype/; aplikasi React memakai alur dan desain terbaru.
 - Deploy otomatis oleh GitHub Actions (`.github/workflows/ci.yml`) setiap push ke `main` yang lulus test dan E2E. Build lokal: `npm run pages:build` → `frontend/dist-pages/`; prototype disalin dari `docs/prototype/`.
 - Uji asap: `python tools/pages_smoke.py https://elm4nuk.github.io/MBG-Chainnn/` (login, sajikan, tolak, verifikasi, pantau, HP & desktop).
 - Untuk presentasi tetap disarankan `npm run demo:start` di laptop, karena tidak bergantung pada unduhan ±9 MB.
@@ -114,7 +115,7 @@ https://elm4nuk.github.io/MBG-Chainnn/ menjalankan aplikasi yang sama tanpa serv
 | PKM-CKG-002 | dr. Andi | Puskesmas Cakung | Petugas Puskesmas |
 | SPPG-PG-003 | Yusuf | SPPG Pulo Gebang | Petugas dapur |
 
-Data demo meniru skenario prototype Session 10: setelah `npm run seed`, B-0001 sudah lewat batas 25 menit, B-0002 tersisa 45 menit, B-0003 tersisa 1 jam 35 menit, dan B-0004 sedang diantar kurir.
+Data demo menyiapkan state Figma Hi-Fi MVP v2: setelah `npm run seed`, B-0001 sudah lewat batas 25 menit, B-0002 tersisa 45 menit, B-0003 tersisa 1 jam 35 menit, dan B-0004 sedang diantar kurir.
 
 ## Fungsi smart contract
 
@@ -133,8 +134,8 @@ Data demo meniru skenario prototype Session 10: setelah `npm run seed`, B-0001 s
 
 ## Pengujian
 
-- `npm test`: 25 unit test untuk kontrak dan klien viem di Hardhat Network in-process (hardfork shanghai, angka gas sama dengan laporan), termasuk aturan 4 jam dengan memajukan jam blockchain.
-- `npm run test:e2e` (opsional): menyalakan chain uji terpisah di port 8546, deploy + seed, build + preview, lalu menjalankan 30 langkah Playwright untuk semua peran. Runner memulihkan berkas deployment demo dan menghentikan hanya proses uji miliknya. Termasuk pemeriksaan navigasi Admin, panel bukti transaksi, fokus dialog, dan dashboard mobile tanpa overflow horizontal. Setelah itu `tools/responsif_playwright.py` membuka 19 halaman semua peran di lebar 375, 768, 1024, dan 1440 px (76 pemeriksaan: tanpa scroll horizontal, satu navigasi terlihat, tanpa error console) dan menyimpan screenshot di `tools/shots/responsif/`. Port bisa diganti dengan `E2E_CHAIN_PORT` / `E2E_APP_PORT`, interpreter Python dengan `PYTHON=`. Prasyarat: `pip install playwright && playwright install chromium`.
+- `npm test`: 31 unit test untuk kontrak, klien viem, dan aturan alur PIC. Tes kontrak memakai Hardhat Network in-process (hardfork shanghai), termasuk aturan 4 jam dengan memajukan jam blockchain.
+- `npm run test:e2e` (opsional): menyalakan chain uji terpisah di port 8546, deploy + seed, build + preview, lalu menjalankan 31 langkah Playwright untuk semua peran. Runner memulihkan berkas deployment demo dan menghentikan hanya proses uji miliknya. Termasuk pemeriksaan navigasi Admin, panel bukti transaksi, fokus dialog, pemulihan koneksi, dan dashboard mobile tanpa overflow horizontal. Setelah itu `tools/responsif_playwright.py` membuka 19 halaman semua peran di lebar 375, 768, 1024, dan 1440 px (76 pemeriksaan: tanpa scroll horizontal, satu navigasi terlihat, tanpa error console) dan menyimpan screenshot di `tools/shots/responsif/`. Port bisa diganti dengan `E2E_CHAIN_PORT` / `E2E_APP_PORT`, interpreter Python dengan `PYTHON=`. Prasyarat: `pip install playwright && playwright install chromium`.
 
 ## Deploy ke testnet Sepolia (opsional)
 
@@ -145,7 +146,7 @@ Data demo meniru skenario prototype Session 10: setelah `npm run seed`, B-0001 s
 
 ## CI (GitHub Actions)
 
-Setiap push dan pull request: unit test di Node 20 dan 22, build biasa dan build Pages, E2E + pemeriksaan responsif dengan Playwright, serta Slither (scan keamanan kontrak, saat ini laporan saja). Push ke `main` yang lulus test dan E2E otomatis men-deploy GitHub Pages.
+Setiap push dan pull request: unit test di Node 22 dan 24, build biasa dan build Pages, E2E + pemeriksaan responsif dengan Playwright, serta Slither (scan keamanan kontrak, saat ini laporan saja). Push ke `main` yang lulus test dan E2E otomatis men-deploy GitHub Pages.
 
 ## Keterbatasan dan pengembangan berikutnya
 

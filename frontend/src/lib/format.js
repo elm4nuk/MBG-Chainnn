@@ -1,15 +1,19 @@
 // Format tampilan dan aturan kelayakan (sama dengan smart contract: 4 jam, peringatan 60 menit).
 export const BATAS_KONSUMSI = 4 * 3600;
 export const AMBANG_PERINGATAN = 3600;
-export const KELAYAKAN = ['Belum dimasak', 'Aman', 'Mendekati batas', 'Kedaluwarsa'];
+// Label kelayakan waktu mengikuti desain Figma v2 ("Lewat batas"); di kontrak nilainya Kedaluwarsa.
+export const KELAYAKAN = ['Belum dimasak', 'Aman', 'Mendekati batas', 'Lewat batas'];
 export const NADA_KELAYAKAN = ['netral', 'ok', 'warn', 'bad'];
 export const ALASAN = [
-  { kode: 1, teks: 'Lewat batas 4 jam' },
-  { kode: 2, teks: 'Kondisi makanan tidak layak' },
-  { kode: 3, teks: 'Lainnya' },
+  { kode: 1, teks: 'Lewat batas 4 jam', ringkas: 'lewat batas 4 jam' },
+  { kode: 2, teks: 'Kondisi tidak layak', ringkas: 'kondisi tidak layak' },
+  { kode: 3, teks: 'Alasan lain', ringkas: 'alasan lain' },
 ];
 export const BERANDA_PERAN = { 1: '/dapur', 2: '/kurir', 3: '/sekolah', 4: '/puskesmas' };
 export const berandaUntuk = (p) => (p?.admin ? '/admin' : BERANDA_PERAN[p?.jenis] || '/masuk');
+/** Sebutan singkat peran untuk sapaan dan chip akun. */
+export const SEBUTAN_PERAN = { 1: 'Dapur', 2: 'Kurir', 3: 'PIC Sekolah', 4: 'Puskesmas' };
+export const sebutanPeran = (p) => (p?.admin ? 'Admin BGN' : SEBUTAN_PERAN[p?.jenis] || p?.peran || 'Petugas');
 
 /** Hitung kelayakan dari waktu selesai masak dan jam chain saat ini (untuk hitung mundur di layar). */
 export function kelayakan(b, sekarang) {
@@ -21,7 +25,7 @@ export function kelayakan(b, sekarang) {
   return { kode: sisa <= AMBANG_PERINGATAN ? 2 : 1, sisa, lewat: 0, batas, persen };
 }
 
-/** Nada & teks status batch untuk chip. */
+/** Nada & teks status batch untuk badge. Status batch terpisah dari kelayakan waktu. */
 export function statusBatch(b) {
   return [
     { nada: 'netral', teks: 'Terdaftar' },
@@ -33,9 +37,19 @@ export function statusBatch(b) {
   ][b.status];
 }
 
-export const jam = (t) => (t ? new Date(t * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '—');
-export const jamDetik = (t) => new Date(t * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const titik = (s) => s.replace(':', '.');
+export const jam = (t) => (t ? titik(new Date(t * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })) : '—');
+export const jamDetik = (t) => new Date(t * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replaceAll(':', '.');
 export const tanggal = (t) => new Date(t * 1000).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+
+/** Sapaan menurut jam (jam chain): pagi, siang, sore, malam. */
+export function sapaan(t) {
+  const j = new Date(t * 1000).getHours();
+  if (j >= 4 && j < 11) return 'Selamat pagi';
+  if (j >= 11 && j < 15) return 'Selamat siang';
+  if (j >= 15 && j < 18) return 'Selamat sore';
+  return 'Selamat malam';
+}
 
 /** 2700 → "45 m", 5700 → "1 j 35 m" */
 export function durasi(detik) {
@@ -44,16 +58,25 @@ export function durasi(detik) {
   return j ? `${j} j ${m % 60} m` : `${m} m`;
 }
 
-/** Untuk angka besar di kartu kelayakan: { besar: '45', satuan: 'menit lagi' } */
+/** Durasi dalam kalimat: 1500 → "25 menit", 5700 → "1 jam 35 menit". */
+export function durasiKata(detik) {
+  const m = Math.max(0, Math.round(detik / 60));
+  const j = Math.floor(m / 60);
+  if (!j) return `${m} menit`;
+  return m % 60 ? `${j} jam ${m % 60} menit` : `${j} jam`;
+}
+
+/** Untuk angka besar di kartu kelayakan: { besar: '45 menit', satuan: 'lagi' } atau { besar: '3 j 25 m', satuan: 'tersisa' }. */
 export function durasiBesar(detik, lewat = false) {
   const m = Math.max(0, Math.round(detik / 60));
   const j = Math.floor(m / 60);
-  const besar = j ? `${j} j ${m % 60}` : `${m}`;
-  return { besar, satuan: lewat ? 'menit lewat batas' : 'menit lagi' };
+  if (j) return { besar: `${j} j ${m % 60} m`, satuan: lewat ? 'lewat batas' : 'tersisa' };
+  return { besar: `${m} menit`, satuan: lewat ? 'lewat batas' : 'lagi' };
 }
 
 export const pendek = (h, a = 8, b = 6) => (h ? `${h.slice(0, a)}…${h.slice(-b)}` : '');
 export const angkaID = (n) => Number(n).toLocaleString('id-ID');
+export const namaDepan = (nama) => String(nama || '').trim().split(/\s+/)[0] || '';
 
 /** Ambil kode batch dari isi QR: "B-0002", "b2", atau URL ".../#/verifikasi/B-0002". */
 export function kodeDariTeks(teks) {

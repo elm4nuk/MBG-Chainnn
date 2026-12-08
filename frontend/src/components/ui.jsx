@@ -1,8 +1,14 @@
-// Komponen bersama, mengikuti komponen UI design Session 10.
+// Komponen bersama semua peran. Sistem visual mengikuti Figma "MBG-Chain - Prototype Hi-Fi (MVP) v2":
+// toska, Nunito Sans, badge status, kartu batch, hero waktu, riwayat, sheet, dan bilah aksi.
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useSesi } from '../lib/sesi.jsx';
-import { KELAYAKAN, NADA_KELAYAKAN, durasi, durasiBesar, jam, kelayakan, statusBatch } from '../lib/format.js';
+import { KELAYAKAN, NADA_KELAYAKAN, durasi, durasiBesar, jam, kelayakan, namaDepan, sapaan, sebutanPeran, statusBatch, tanggal } from '../lib/format.js';
+import {
+  badgeAman, badgeDisajikan, badgeDitolak, badgeLewat, badgeMendekati, badgePerjalanan, kembaliGelap, kembaliTerang,
+  penandaAktif, penandaAktifMerah, penandaSelesai, stepperTambah52Nonaktif, stepperTambah56,
+  tabBeranda, tabLapor, tabProfil, tabRiwayat,
+} from './aset.js';
 
 const PATH = {
   back: '<path d="M15 18l-6-6 6-6"/>',
@@ -41,24 +47,63 @@ export function Ikon({ n, ...p }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p} dangerouslySetInnerHTML={{ __html: PATH[n] }} />;
 }
 
-export function Halaman({ lebar, children }) {
-  return <div className={`shell${lebar ? ' lebar' : ''}`}>{children}</div>;
+/** Aset vektor Figma sebagai gambar dekoratif (teks di sebelahnya yang dibaca pembaca layar). */
+export function Gambar({ src, w, h, className }) {
+  return <img src={src} width={w} height={h ?? w} alt="" aria-hidden="true" draggable={false} className={className} />;
 }
 
-export function AppBar({ judul, eyebrow, kembali, kanan, kamera }) {
+// Glyph menu dari Figma (satu warna); diwarnai lewat mask supaya mengikuti keadaan aktif/nonaktif.
+const GLYPH_MENU = { home: tabBeranda, history: tabRiwayat, flag: tabLapor, user: tabProfil };
+export function IkonMenu({ n }) {
+  return GLYPH_MENU[n]
+    ? <span className="ikon-m" aria-hidden="true" style={{ '--m': `url("${GLYPH_MENU[n]}")` }} />
+    : <Ikon n={n} />;
+}
+
+export function Halaman({ lebar, gelap, children }) {
+  return <div className={`shell${lebar ? ' lebar' : ''}${gelap ? ' gelap' : ''}`}>{children}</div>;
+}
+
+/** App bar halaman turunan: tombol Kembali bulat, judul, dan satu baris keterangan di bawahnya. */
+export function AppBar({ judul, eyebrow, sub, kembali, kunci, kanan, gelap }) {
   const nav = useNavigate();
+  const ket = sub || eyebrow;
   return (
-    <header className={`bar${kamera ? ' cam-bar' : ''}`}>
+    <header className={`bar${gelap ? ' gelap' : ''}`}>
       {kembali && (
-        <button type="button" className="icon-btn" aria-label="Kembali" onClick={() => (typeof kembali === 'function' ? kembali() : nav(kembali))}>
-          <Ikon n="back" />
+        <button type="button" className="kembali" aria-label="Kembali" disabled={kunci} onClick={() => (typeof kembali === 'function' ? kembali() : nav(kembali))}>
+          <Gambar src={gelap ? kembaliGelap : kembaliTerang} w={44} />
         </button>
       )}
       <div className="grow">
-        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
         <h1 className="title">{judul}</h1>
+        {ket && <p className="bar-sub">{ket}</p>}
       </div>
       {kanan}
+    </header>
+  );
+}
+
+/** Kepala beranda bergradien: sapaan, nama organisasi, dan status sinkron jam blockchain. */
+export function KepalaBeranda({ judul, kanan }) {
+  const { profil, sekarang, jamSinkron, detak } = useSesi();
+  void detak; // jam di pil ikut berdetak
+  const now = sekarang();
+  return (
+    <header className="kepala">
+      <div className="kepala-isi">
+        <div className="kepala-baris">
+          <div className="grow">
+            <p className="kepala-sapa">{sapaan(now)}, {namaDepan(profil.nama)} · {sebutanPeran(profil)}</p>
+            <h1 className="kepala-judul">{judul ?? profil.organisasi}</h1>
+          </div>
+          {kanan}
+        </div>
+        <p className={`pil-sinkron${jamSinkron ? '' : ' putus'}`}>
+          <span className="titik" aria-hidden="true" />
+          <span>{tanggal(now)} · {jam(now)} · {jamSinkron ? 'jam blockchain tersinkron' : 'jam blockchain belum tersinkron'}</span>
+        </p>
+      </div>
     </header>
   );
 }
@@ -69,77 +114,96 @@ export function TabBar({ items }) {
     <nav className="tabs" style={{ '--n': items.length }} aria-label="Menu utama">
       {items.map((t) => (
         <NavLink key={t.ke} to={t.ke} end className="tab">
-          <Ikon n={t.ikon} />{t.label}
+          <IkonMenu n={t.ikon} /><span>{t.label}</span>
         </NavLink>
       ))}
     </nav>
   );
 }
 
-export function Chip({ nada = 'netral', ikon, children }) {
-  return <span className={`chip ${nada}`}>{ikon && <Ikon n={ikon} />}{children}</span>;
+/** Badge status. `gambar` = ikon 14 px dari Figma; `ikon` = glyph bawaan untuk status di luar desain. */
+export function Chip({ nada = 'netral', ikon, gambar, children }) {
+  return <span className={`chip ${nada}`}>{gambar ? <Gambar src={gambar} w={14} /> : ikon && <Ikon n={ikon} />}{children}</span>;
 }
 
-const IKON_NADA = { ok: 'check', warn: 'clock', bad: 'x', pend: 'truck', netral: 'clock' };
+const BADGE_KELAYAKAN = [null, badgeAman, badgeMendekati, badgeLewat];
 
 export function ChipKelayakan({ kode }) {
-  return <Chip nada={NADA_KELAYAKAN[kode]} ikon={IKON_NADA[NADA_KELAYAKAN[kode]]}>{KELAYAKAN[kode]}</Chip>;
+  return <Chip nada={NADA_KELAYAKAN[kode]} gambar={BADGE_KELAYAKAN[kode]} ikon="clock">{KELAYAKAN[kode]}</Chip>;
 }
+
+const BADGE_STATUS = [null, null, badgePerjalanan, null, badgeDisajikan, badgeDitolak];
+const IKON_STATUS = ['clock', 'tray', 'truck', 'sekolah', 'check', 'x'];
 
 export function ChipStatus({ b }) {
   const s = statusBatch(b);
-  return <Chip nada={s.nada} ikon={b.status === 4 ? 'check' : b.status === 5 ? 'x' : b.status === 0 ? 'clock' : 'truck'}>{s.teks}</Chip>;
+  return <Chip nada={s.nada} gambar={BADGE_STATUS[b.status]} ikon={IKON_STATUS[b.status]}>{s.teks}</Chip>;
 }
 
-/** Chip yang paling berguna untuk batch: kelayakan selama batch masih berjalan, status bila sudah selesai. */
+/**
+ * Badge untuk satu batch. Status batch dan kelayakan waktu adalah dua hal terpisah:
+ * batch dalam perjalanan menampilkan statusnya, ditambah kelayakan bila sudah mendekati/lewat batas;
+ * batch yang sudah di sekolah menampilkan kelayakan; batch selesai menampilkan hasil akhirnya.
+ */
 export function ChipBatch({ b, k }) {
   if (b.status >= 4 || b.status === 0) return <ChipStatus b={b} />;
+  if (b.status === 2) return <><ChipStatus b={b} />{k.kode >= 2 && <ChipKelayakan kode={k.kode} />}</>;
   return <ChipKelayakan kode={k.kode} />;
 }
 
+/** Hero waktu: sisa waktu sampai batas konsumsi (atau hasil akhir batch), dengan garis kemajuan 4 jam. */
 export function Hero({ b, k }) {
   if (b.status === 4 || b.status === 5) {
     const ok = b.status === 4;
+    const akhir = b.riwayat.at(-1);
     return (
       <section className={`hero ${ok ? 'ok' : 'bad'}`}>
-        <div><ChipStatus b={b} /></div>
-        <div className="big teks">{ok ? `${b.porsiSelesai} porsi disajikan` : `${b.porsiSelesai} porsi ditolak`}</div>
-        <p>{ok ? `Dicatat pukul ${jam(b.riwayat.at(-1)?.waktu)} · ${b.riwayat.at(-1)?.oleh}` : `Alasan: ${b.alasanTolak} · ${jam(b.riwayat.at(-1)?.waktu)}`}</p>
+        <div className="hero-badge"><ChipStatus b={b} /></div>
+        <p className="big"><span>{b.porsiSelesai} porsi</span> <small>{ok ? 'disajikan' : 'ditolak'}</small></p>
+        <p className="hero-ket">{ok ? `Dicatat pukul ${jam(akhir?.waktu)} oleh ${akhir?.oleh}` : `Alasan: ${b.alasanTolak} · dicatat pukul ${jam(akhir?.waktu)}`}</p>
       </section>
     );
   }
   if (!b.waktuMasak) {
     return (
       <section className="hero netral">
-        <div><ChipStatus b={b} /></div>
-        <div className="big teks">Belum dimasak</div>
-        <p>Hitungan batas 4 jam dimulai saat dapur mencatat selesai masak.</p>
+        <div className="hero-badge"><ChipStatus b={b} /></div>
+        <p className="big teks"><span>Belum dimasak</span></p>
+        <p className="hero-ket">Hitungan batas 4 jam dimulai saat dapur mencatat selesai masak.</p>
       </section>
     );
   }
-  const nada = NADA_KELAYAKAN[k.kode];
-  const d = durasiBesar(k.kode === 3 ? k.lewat : k.sisa, k.kode === 3);
+  const lewat = k.kode === 3;
+  const nada = b.status === 2 && k.kode === 1 ? 'pend' : NADA_KELAYAKAN[k.kode];
+  const d = durasiBesar(lewat ? k.lewat : k.sisa, lewat);
   return (
     <section className={`hero ${nada}`}>
-      <div><ChipKelayakan kode={k.kode} /></div>
-      <div className="big">{d.besar}<small>{d.satuan}</small></div>
-      <p>Batas konsumsi <b>{jam(k.batas)}</b> · 4 jam setelah selesai masak {jam(b.waktuMasak)}</p>
+      <div className="hero-badge"><ChipBatch b={b} k={k} /></div>
+      <p className="big"><span>{d.besar}</span> <small>{d.satuan}</small></p>
+      <p className="hero-ket">{lewat
+        ? `Batas konsumsi ${jam(k.batas)} sudah lewat. Jangan sajikan makanan ini ke siswa.`
+        : `Batas konsumsi ${jam(k.batas)} · 4 jam sejak selesai masak ${jam(b.waktuMasak)}`}</p>
       <div className="meter" aria-hidden="true"><i style={{ width: `${k.persen}%` }} /></div>
-      <div className="meter-lbl"><span>{jam(b.waktuMasak)}</span><span>{jam(k.batas)}</span></div>
+      <div className="meter-lbl"><span>{jam(b.waktuMasak)} selesai masak</span><span>{jam(k.batas)} batas</span></div>
     </section>
   );
 }
 
-export function InfoBatch({ b }) {
+/** Kartu info batch. `sekolahku`: beri penanda bahwa sekolah tujuan adalah sekolah pengguna. `ringkas`: tanpa baris Dapur. */
+export function InfoBatch({ b, sekolahku, ringkas }) {
   const terima = b.riwayat.find((r) => r.tahap === 'Diterima sekolah');
+  const ambil = b.riwayat.find((r) => r.tahap === 'Diambil kurir');
   return (
-    <section className="card">
-      <dl className="kv">
-        <dt>Menu</dt><dd>{b.menu}</dd>
-        <dt>{b.porsiDiterima ? 'Porsi diterima' : 'Porsi'}</dt><dd>{b.porsiDiterima || b.porsi} porsi{b.porsiDiterima && b.porsiDiterima !== b.porsi ? ` (dikirim ${b.porsi})` : ''}</dd>
-        <dt>Dapur</dt><dd>{b.dapur}</dd>
-        <dt>Sekolah tujuan</dt><dd>{b.sekolah}</dd>
-        {terima && (<><dt>Diterima</dt><dd>{jam(terima.waktu)} · {terima.oleh}</dd></>)}
+    <section className="card info">
+      <dl>
+        <div><dt>Menu</dt><dd>{b.menu}</dd></div>
+        {terima
+          ? <div><dt>Porsi diterima</dt><dd>{b.porsiDiterima} porsi{b.porsiDiterima !== b.porsi ? <span className="info-ket"> dari {b.porsi} yang dikirim</span> : null}</dd></div>
+          : <div><dt>Porsi dikirim</dt><dd>{b.porsi} porsi</dd></div>}
+        {!ringkas && <div><dt>Dapur</dt><dd>{b.dapur}</dd></div>}
+        {ambil && !terima && <div><dt>Kurir</dt><dd>{ambil.oleh} · diambil {jam(ambil.waktu)}</dd></div>}
+        {terima && <div><dt>Diterima</dt><dd>{jam(terima.waktu)} · {terima.oleh}</dd></div>}
+        <div><dt>Sekolah tujuan</dt><dd>{b.sekolah}{sekolahku && <span className="pil-milik">Sekolahmu</span>}</dd></div>
       </dl>
     </section>
   );
@@ -147,23 +211,44 @@ export function InfoBatch({ b }) {
 
 const TAHAP = ['Didaftarkan', 'Selesai masak', 'Diambil kurir', 'Diterima sekolah'];
 
-export function Riwayat({ b }) {
+/** Riwayat tahap batch dari data kontrak. `pic`: pengguna adalah PIC sekolah tujuan (kalimat langkah berikutnya untuknya). */
+export function Riwayat({ b, k, pic }) {
   const sudah = Object.fromEntries(b.riwayat.map((r) => [r.tahap, r]));
-  const baris = TAHAP.map((t) => sudah[t] || { tahap: t });
-  const akhir = b.riwayat.find((r) => r.tahap === 'Disajikan' || r.tahap === 'Ditolak') || { tahap: 'Disajikan' };
-  baris.push(akhir);
+  const lewat = k?.kode === 3;
+  const ketSelesai = (r) => {
+    if (r.tahap === 'Didaftarkan') return r.oleh;
+    if (r.tahap === 'Selesai masak') return `${r.oleh} · hitungan 4 jam dimulai`;
+    if (r.tahap === 'Ditolak') return `${r.oleh} · ${r.porsi} porsi · ${b.alasanTolak}`;
+    return `${r.oleh}${r.porsi ? ` · ${r.porsi} porsi` : ''}`;
+  };
+  const baris = TAHAP.map((t) => (sudah[t] ? { ...sudah[t], jenis: 'selesai' } : { tahap: t, jenis: 'belum' }));
+  const akhir = sudah.Disajikan || sudah.Ditolak;
+  baris.push(akhir ? { ...akhir, jenis: akhir.tahap === 'Ditolak' ? 'tolak' : 'selesai' } : { tahap: 'Disajikan / ditolak', jenis: 'belum' });
+  const berikut = baris.find((r) => r.jenis === 'belum');
+  if (berikut) {
+    berikut.jenis = 'aktif';
+    berikut.ket = 'Langkah berikutnya';
+    if (berikut.tahap === 'Diterima sekolah' && pic) berikut.ket = 'Menunggu kamu · langkah berikutnya';
+    if (berikut.tahap === 'Disajikan / ditolak') {
+      berikut.tahap = lewat ? (pic ? 'Catat penolakan' : 'Menunggu penolakan dicatat') : (pic ? 'Sajikan atau tolak' : 'Disajikan / ditolak');
+      berikut.ket = lewat ? 'Sajikan dinonaktifkan karena lewat batas' : (pic ? 'Menunggu keputusanmu' : 'Menunggu keputusan PIC sekolah');
+      if (lewat) berikut.jenis = 'aktif-merah';
+    }
+  }
   return (
-    <section className="card">
-      <h3>Riwayat batch</h3>
-      <ol className="tl">
+    <section className="card riwayat">
+      <div className="riwayat-kepala"><h2>Riwayat batch</h2><span>Tercatat di blockchain</span></div>
+      <ol className="langkah">
         {baris.map((r) => (
-          <li key={r.tahap}>
-            {r.waktu
-              ? <span className={`ic${r.tahap === 'Ditolak' ? ' bad' : ''}`}><Ikon n={r.tahap === 'Ditolak' ? 'x' : 'check'} /></span>
-              : <span className="ic todo" />}
+          <li key={r.tahap} className={`l-${r.jenis}`}>
+            {r.jenis === 'selesai' && <Gambar src={penandaSelesai} w={24} />}
+            {r.jenis === 'aktif' && <Gambar src={penandaAktif} w={24} />}
+            {r.jenis === 'aktif-merah' && <Gambar src={penandaAktifMerah} w={24} />}
+            {r.jenis === 'tolak' && <span className="penanda tolak" aria-hidden="true"><Ikon n="x" /></span>}
+            {r.jenis === 'belum' && <span className="penanda belum" aria-hidden="true" />}
             <div>
               <b>{r.tahap}{r.waktu ? ` · ${jam(r.waktu)}` : ''}</b>
-              <span>{r.waktu ? `${r.oleh}${r.porsi ? ` · ${r.porsi} porsi` : ''}` : 'Belum dicatat'}</span>
+              <span>{r.waktu ? ketSelesai(r) : r.ket || 'Belum dicatat'}</span>
             </div>
           </li>
         ))}
@@ -172,16 +257,23 @@ export function Riwayat({ b }) {
   );
 }
 
-/** Satu baris batch di daftar. */
+/** Kartu batch di daftar: kode + badge di kiri, sisa waktu berwarna di kanan, lalu menu dan keterangan. */
 export function ItemBatch({ b, k, ke, meta }) {
   const aktif = b.status > 0 && b.status < 4 && b.waktuMasak;
-  const nada = aktif ? NADA_KELAYAKAN[k.kode] : 'netral';
+  const nada = !aktif ? 'netral' : k.kode === 1 ? (b.status === 2 ? 'ink' : 'ok') : NADA_KELAYAKAN[k.kode];
   return (
     <Link to={ke} className="item">
-      <span className="code">{b.kode} <ChipBatch b={b} k={k} /></span>
-      <span className={`time t-${nada}`}>
-        {aktif ? (k.kode === 3 ? `Lewat ${durasi(k.lewat)}` : durasi(k.sisa)) : ''}
-        {aktif && <small>batas {jam(k.batas)}</small>}
+      <span className="item-atas">
+        <span className="item-kiri">
+          <b className="code">{b.kode}</b>
+          <span className="item-badge"><ChipBatch b={b} k={k} /></span>
+        </span>
+        {aktif && (
+          <span className={`time t-${nada}`}>
+            {k.kode === 3 ? `Lewat ${durasi(k.lewat)}` : durasi(k.sisa)}
+            <small>{b.status === 2 && k.kode !== 3 ? 'sisa · ' : ''}batas {jam(k.batas)}</small>
+          </span>
+        )}
       </span>
       <span className="menu">{b.menu}</span>
       {meta && <span className="meta">{meta}</span>}
@@ -265,7 +357,7 @@ export function Overlay({ jenis = 'sheet', onTutup, label, children }) {
         : <div className="scrim" aria-hidden="true" />}
       <div className="frame">
         <div ref={ref} className={jenis} role="dialog" aria-modal="true" aria-label={label}>
-          {jenis === 'sheet' && <div className="grab" />}
+          {jenis === 'sheet' && <div className="grab" aria-hidden="true" />}
           {children}
         </div>
       </div>
@@ -273,24 +365,50 @@ export function Overlay({ jenis = 'sheet', onTutup, label, children }) {
   );
 }
 
-export function Stepper({ id, value, onChange, invalid, describedBy, label }) {
+/**
+ * Pengisi jumlah porsi: tombol kurang/tambah 56 px dan angka besar yang juga bisa diketik.
+ * Tombol dinonaktifkan di batas min/maks supaya isian tidak melewati aturan kontrak.
+ */
+export function Stepper({ id, value, onChange, invalid, describedBy, label = 'porsi', min = 0, maks, kecil }) {
   const angka = (v) => Math.max(0, parseInt(String(v).replace(/\D/g, ''), 10) || 0);
+  const n = angka(value);
+  const diMaks = maks != null && n >= maks;
   return (
-    <div className="stepper">
-      <button type="button" className="btn secondary" aria-label={`Kurangi ${label}`} onClick={() => onChange(Math.max(0, angka(value) - 1))}><Ikon n="minus" /></button>
-      <input id={id} inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
+    <div className={`stepper${kecil ? ' kecil' : ''}`}>
+      <button type="button" className="st-btn kurang" aria-label={`Kurangi ${label}`} disabled={n <= min} onClick={() => onChange(Math.max(min, n - 1))}><i aria-hidden="true" /></button>
+      <input id={id} inputMode="numeric" autoComplete="off" value={value} onChange={(e) => {
+        if (/^\d{0,6}$/.test(e.target.value)) onChange(e.target.value);
+      }}
         className={invalid ? 'invalid' : undefined} aria-invalid={invalid || undefined} aria-describedby={describedBy} />
-      <button type="button" className="btn secondary" aria-label={`Tambah ${label}`} onClick={() => onChange(angka(value) + 1)}><Ikon n="plus" /></button>
+      <button type="button" className="st-btn tambah" aria-label={`Tambah ${label}`} disabled={diMaks} onClick={() => onChange(maks != null ? Math.min(maks, n + 1) : n + 1)}>
+        <Gambar src={diMaks ? stepperTambah52Nonaktif : stepperTambah56} w={56} />
+      </button>
     </div>
   );
 }
 
-export function Pesan({ jenis = 'bad', ikon = 'alert', children }) {
-  return <div className={`note ${jenis}`} role={jenis === 'bad' ? 'alert' : undefined}><Ikon n={ikon} /><span>{children}</span></div>;
+/** Kotak pesan. jenis: bad | warn | info. `judul` opsional (tebal di baris pertama). */
+export function Pesan({ jenis = 'bad', ikon = 'alert', gambar, judul, children }) {
+  return (
+    <div className={`note ${jenis}`} role={jenis === 'bad' ? 'alert' : undefined}>
+      {gambar ? <Gambar src={gambar} w={18} /> : <Ikon n={ikon} />}
+      <span>{judul && <b>{judul}</b>}{children}</span>
+    </div>
+  );
 }
 
 export function Galat({ children }) {
   return <p className="err"><Ikon n="alert" /><span>{children}</span></p>;
+}
+
+/** Bilah aksi bawah: satu kalimat petunjuk dan tombol tindakan utama layar. */
+export function BilahAksi({ petunjuk, bahaya, susun, kelas = '', children }) {
+  return (
+    <div className={`actions${susun ? ' susun' : ''}${kelas ? ` ${kelas}` : ''}`}>
+      {petunjuk && <p className={`aksi-petunjuk${bahaya ? ' bahaya' : ''}`}>{petunjuk}</p>}
+      <div className="aksi-tombol">{children}</div>
+    </div>
+  );
 }
 
 export function useToast() {

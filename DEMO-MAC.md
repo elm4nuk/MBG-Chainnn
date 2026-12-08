@@ -60,10 +60,10 @@ Di halaman Masuk, buka **Akun demo**, klik akun, lalu **Masuk**. Kata sandi semu
 Urutan yang disarankan, masuk sebagai **Sinta**:
 
 1. **Beranda**: ada peringatan B-0001 (lewat batas) dan B-0002 (mendekati batas).
-2. **B-0002** → Sajikan → isi porsi, mis. `118` (maks. 120) → Tinjau penyajian → Konfirmasi → tunggu *Penyajian tercatat* → **Lihat detail pencatatan** untuk hash transaksi dan nomor blok.
-3. **B-0001**: tombol Sajikan nonaktif karena lewat 4 jam → **Tolak batch** → isi catatan → Tinjau penolakan → Konfirmasi tolak.
+2. **B-0002** → Sajikan → centang tiga pemeriksaan kondisi → isi porsi, mis. `118` (maks. 120) → Tinjau penyajian → Konfirmasi penyajian → tunggu *Batch disajikan*. Hash dan nomor blok tampil pada kartu Bukti transaksi.
+3. **B-0001**: tombol Sajikan nonaktif karena lewat 4 jam → **Catat penolakan** → pilih alasan dan porsi → Tinjau penolakan → Konfirmasi penolakan.
 4. **Profil → Alat demo · jaringan lokal → +1 jam**: B-0003 pindah ke *Mendekati batas* tanpa menunggu.
-5. **Keluar** → **Verifikasi batch tanpa login** → ketik `B-0002` → Buka: riwayat lengkap dan bukti transaksi, tanpa akun.
+5. **Keluar** → **Verifikasi batch** → ketik `B-0002` → Buka batch: riwayat lengkap dan bukti transaksi, tanpa akun.
 6. **Pantau batch (pengawas BGN / Dinkes)** di halaman Masuk: ringkasan semua batch.
 
 Jangan jalankan `npm run demo` sebelum tampil karena perintah itu mengubah data seed yang sedang aktif. `npm run test:e2e` aman memakai chain pengujian terpisah di port 8546 dan memulihkan berkas deployment; jangan menjalankan `tools/e2e_playwright.py` secara manual terhadap chain demo jika ingin mempertahankan state presentasi.

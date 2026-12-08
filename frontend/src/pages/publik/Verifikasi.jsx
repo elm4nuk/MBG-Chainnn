@@ -5,19 +5,23 @@ import { useMuat, useSesi } from '../../lib/sesi.jsx';
 import { berandaUntuk, jam } from '../../lib/format.js';
 import { AppBar, Halaman, Hero, Ikon, InfoBatch, Kosong, Pesan, Riwayat, Skeleton, TataDetail, useKelayakan } from '../../components/ui.jsx';
 import { BuktiBlockchain, useJejak } from '../../components/Bukti.jsx';
-import { PemindaiQR } from '../../components/Qr.jsx';
+import { PemindaiQR, periksaKodeBatch } from '../../components/Qr.jsx';
 
 function DetailPublik({ kode, kembali }) {
   const { klien } = useSesi();
   const nilaiK = useKelayakan();
-  const { data, loading, error } = useMuat(() => klien.batch(kode).then((b) => ({ b })), [kode]);
+  const { data, loading, error, reload } = useMuat(() => klien.batch(kode).then((b) => ({ b })), [kode]);
   const { data: jejak, error: galatJejak } = useJejak(kode);
 
   if (loading && !data) return <div className="content"><Skeleton n={3} teks={`Membaca batch ${kode} dari blockchain…`} /></div>;
   if (error || !data) {
+    const jaringan = error?.jenis === 'jaringan';
     return (
       <div className="content">
-        <Kosong ikon="search" judul="Batch tidak ditemukan">{error?.jenis === 'jaringan' ? error.message : `Tidak ada batch ${kode} di MBG-Chain. Periksa kembali kode QR.`}</Kosong>
+        <Kosong ikon={jaringan ? 'refresh' : 'search'} judul={jaringan ? 'Batch belum bisa dimuat' : 'Batch tidak ditemukan'}>
+          {jaringan ? error.message : `Tidak ada batch ${kode} di MBG-Chain. Periksa kembali kode QR.`}
+        </Kosong>
+        {jaringan && <button type="button" className="btn primary block" onClick={() => reload()}>Coba lagi</button>}
         <button type="button" className="btn secondary block" onClick={kembali}><Ikon n="qr" />Pindai batch lain</button>
       </div>
     );
@@ -39,7 +43,7 @@ function DetailPublik({ kode, kembali }) {
           <InfoBatch b={b} />
         </>}
         samping={<>
-          <Riwayat b={b} />
+          <Riwayat b={b} k={k} />
           {jejak ? <BuktiBlockchain jejak={jejak} />
             : galatJejak ? <Pesan>Bukti transaksi gagal dimuat: {galatJejak.message}</Pesan>
               : <Skeleton n={1} teks="Membaca bukti transaksi dari blockchain…" />}
@@ -50,21 +54,26 @@ function DetailPublik({ kode, kembali }) {
 
 export default function Verifikasi() {
   const { kode } = useParams();
-  const { profil } = useSesi();
+  const { profil, klien } = useSesi();
   const nav = useNavigate();
   const keluar = profil ? berandaUntuk(profil) : '/masuk';
 
   if (!kode) {
     return (
-      <Halaman>
-        <AppBar judul="Verifikasi batch" eyebrow="Tanpa login" kembali={keluar} kamera />
-        <PemindaiQR onKode={(k) => nav(`/verifikasi/${k}`)} petunjuk="Arahkan kamera ke QR pada wadah makanan." />
+      <Halaman gelap>
+        <PemindaiQR judul="Verifikasi batch" kembali={keluar} petunjuk="Arahkan kamera ke QR pada wadah makanan"
+          onKode={async (k) => {
+            const { batch, galat } = await periksaKodeBatch(klien, k);
+            if (galat) return galat;
+            nav(`/verifikasi/${batch.kode}`);
+            return null;
+          }} />
       </Halaman>
     );
   }
   return (
     <Halaman>
-      <AppBar judul={`Batch ${kode}`} eyebrow="Verifikasi publik" kembali="/verifikasi" />
+      <AppBar judul={`Batch ${kode}`} sub="Verifikasi publik · dibaca langsung dari blockchain" kembali="/verifikasi" />
       <DetailPublik kode={kode} kembali={() => nav('/verifikasi')} />
     </Halaman>
   );

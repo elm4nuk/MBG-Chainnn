@@ -9,7 +9,7 @@ import {
 export const JENIS_ORGANISASI = ['Belum terdaftar', 'SPPG', 'Mitra distribusi', 'Sekolah', 'Puskesmas'];
 export const STATUS_BATCH = ['Terdaftar', 'Selesai masak', 'Dalam perjalanan', 'Diterima', 'Disajikan', 'Ditolak'];
 export const KELAYAKAN = ['Belum dimasak', 'Aman', 'Mendekati batas', 'Kedaluwarsa'];
-export const ALASAN_TOLAK = ['-', 'Lewat batas 4 jam', 'Kondisi makanan tidak layak', 'Lainnya'];
+export const ALASAN_TOLAK = ['-', 'Lewat batas 4 jam', 'Kondisi tidak layak', 'Alasan lain'];
 
 /** Pesan untuk setiap custom error di kontrak (ditampilkan apa adanya di UI). */
 export const PESAN_ERROR = {
@@ -224,6 +224,31 @@ export class MBGChainClient {
     }));
   }
 
+  /**
+   * Bukti transaksi yang SUDAH tercatat untuk satu tahap batch (dibaca dari event kontrak), atau null bila belum ada.
+   * Dipakai sebelum "Coba lagi" setelah koneksi terputus: kalau transaksi pertama ternyata sudah masuk blok,
+   * aplikasi menampilkan bukti ini dan TIDAK mengirim transaksi kedua.
+   * namaEvent: BatchDiterima | BatchDisajikan | BatchDitolak | BatchDiambil | BatchSelesaiMasak.
+   */
+  async buktiTercatat(kodeAtauId, namaEvent) {
+    const id = idBatch(kodeAtauId);
+    const e = (await this._event(namaEvent, { id: BigInt(id) })).at(-1);
+    if (!e) return null;
+    const [blok, tx, receipt] = await Promise.all([
+      this._jalankan(() => this.publik.getBlock({ blockNumber: e.blockNumber })),
+      this._jalankan(() => this.publik.getTransaction({ hash: e.transactionHash })),
+      this._jalankan(() => this.publik.getTransactionReceipt({ hash: e.transactionHash })),
+    ]);
+    return {
+      txHash: e.transactionHash,
+      blok: angka(e.blockNumber),
+      waktu: angka(blok.timestamp),
+      gas: angka(receipt.gasUsed),
+      dari: tx?.from ? getAddress(tx.from) : '',
+      event: { [namaEvent]: normalisasi(e.args) },
+    };
+  }
+
   // ------------------------------------------------------------ Transaksi (butuh akun yang sudah masuk)
 
   /** jenis: 1 = SPPG, 2 = mitra distribusi, 3 = sekolah, 4 = Puskesmas (khusus admin BGN) */
@@ -261,7 +286,7 @@ export class MBGChainClient {
       const event = Object.fromEntries(parseEventLogs({ abi: this.abi, logs: receipt.logs })
         .filter((l) => l.address.toLowerCase() === this.alamat.toLowerCase())
         .map((l) => [l.eventName, normalisasi(l.args)]));
-      const bukti = { txHash, blok: angka(receipt.blockNumber), waktu: angka(blok.timestamp), gas: angka(receipt.gasUsed), event };
+      const bukti = { txHash, blok: angka(receipt.blockNumber), waktu: angka(blok.timestamp), gas: angka(receipt.gasUsed), dari: this.akun, fungsi, event };
       lapor('tercatat', bukti);
       return bukti;
     } catch (e) {

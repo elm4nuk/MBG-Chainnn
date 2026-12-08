@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMuat, useSesi, useTx } from '../../lib/sesi.jsx';
 import { jam } from '../../lib/format.js';
-import { AppBar, Halaman, Hero, Ikon, InfoBatch, Kosong, Overlay, Pesan, Riwayat, Skeleton, TataDetail, useKelayakan } from '../../components/ui.jsx';
+import { AppBar, BilahAksi, Halaman, Hero, Ikon, InfoBatch, Kosong, Overlay, Pesan, Riwayat, Skeleton, TataDetail, useKelayakan } from '../../components/ui.jsx';
 import { BuktiBatch } from '../../components/Bukti.jsx';
 import { LabelQR } from '../../components/Qr.jsx';
 import TxLayar from '../../components/TxLayar.jsx';
@@ -26,7 +26,8 @@ export default function DetailDapur() {
           teks={{ menunggu: 'Mencatat selesai masak…', tercatat: 'Selesai masak tercatat', ditolak: 'Pencatatan ditolak sistem',
             pesan: (x) => `Batch ${b.kode} selesai dimasak pukul ${jam(x.waktu)}. Batas konsumsi ${jam(x.waktu + 4 * 3600)}.` }}
           labelSelesai="Kembali ke batch" onSelesai={() => { tutup(); reload(); }}
-          onKembali={() => { tutup(); reload(); }} onUlang={ulangi} />
+          onKembali={() => { tutup(); reload(); }}
+          onUlang={() => ulangi(async () => ((await klien.batch(b.id)).status >= 1 ? klien.buktiTercatat(b.id, 'BatchSelesaiMasak') : null))} />
       </Halaman>
     );
   }
@@ -35,8 +36,8 @@ export default function DetailDapur() {
   const milikSendiri = b.dapurId === profil.organisasiId;
   return (
     <Halaman>
-      <AppBar judul={`Batch ${b.kode}`} eyebrow={b.sekolah} kembali="/dapur" />
-      <div className="content">
+      <AppBar judul={`Batch ${b.kode}`} sub={`${b.dapur} → ${b.sekolah}`} kembali="/dapur" />
+      <div className={`content${b.status === 0 && milikSendiri ? ' ber-bilah' : ''}`}>
         <TataDetail
           utama={<>
             {!milikSendiri && <Pesan>Batch ini milik {b.dapur}. Anda hanya dapat melihat datanya.</Pesan>}
@@ -48,12 +49,14 @@ export default function DetailDapur() {
             <InfoBatch b={b} />
           </>}
           samping={<>
-            <Riwayat b={b} />
+            <Riwayat b={b} k={k} />
             <BuktiBatch kode={b.kode} />
           </>} />
       </div>
       {b.status === 0 && milikSendiri && (
-        <div className="actions"><button type="button" className="btn primary" onClick={() => setTanya(true)}><Ikon n="check" />Catat selesai masak</button></div>
+        <BilahAksi petunjuk="Hitungan 4 jam dimulai dari waktu blok saat dicatat.">
+          <button type="button" className="btn primary" onClick={() => setTanya(true)}><Ikon n="check" />Catat selesai masak</button>
+        </BilahAksi>
       )}
 
       {tanya && (

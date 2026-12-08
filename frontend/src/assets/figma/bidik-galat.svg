@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="260" height="260" viewBox="0 0 260 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Bidik">
+<g clip-path="url(#clip0_0_13)">
+<path id="Sudut" d="M2 40V22C2 10.9543 10.9543 2 22 2H40M220 2H238C249.046 2 258 10.9543 258 22V40M258 220V238C258 249.046 249.046 258 238 258H220M40 258H22C10.9543 258 2 249.046 2 238V220" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke="#F87171"/>
+<rect id="QR samar" x="70" y="70" width="120" height="120" rx="10" fill="white" fill-opacity="0.0784314"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_13">
+<rect width="260" height="260" rx="24" fill="white"/>
+</clipPath>
+</defs>
+</svg>

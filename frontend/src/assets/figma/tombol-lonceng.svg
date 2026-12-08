@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Tombol lonceng">
+<rect width="44" height="44" rx="14" fill="white" fill-opacity="0.14902"/>
+<rect x="0.5" y="0.5" width="43" height="43" rx="13.5" stroke="white" stroke-opacity="0.25098"/>
+<path id="Lonceng" d="M23.1111 34.1111C23.4899 34.8001 24.2138 35.2281 25 35.2281C25.7862 35.2281 26.5101 34.8001 26.8889 34.1111M18.3333 19.6667C18.3333 15.9848 21.3181 13 25 13C28.6819 13 31.6667 15.9848 31.6667 19.6667C31.6667 27.4444 35 29.6667 35 29.6667H15C15 29.6667 18.3333 27.4444 18.3333 19.6667Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<circle id="Titik" cx="31" cy="14" r="6" fill="#E5372C" stroke-width="2" stroke="#0E6B73"/>
+</g>
+</svg>

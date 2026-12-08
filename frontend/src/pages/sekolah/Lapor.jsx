@@ -30,7 +30,13 @@ export default function Lapor({ puskesmas = false }) {
         <TxLayar tx={tx}
           teks={{ menunggu: 'Mengirim laporan insiden…', tercatat: 'Laporan insiden tercatat', ditolak: 'Laporan ditolak sistem',
             pesan: (x) => `Laporan untuk batch ${kode} tercatat pukul ${jam(x.waktu)} dan dapat dilihat pengawas.` }}
-          onSelesai={() => nav(beranda)} onKembali={tutup} onUlang={ulangi} />
+          onSelesai={() => nav(beranda)} onKembali={tutup}
+          onUlang={() => ulangi(async () => {
+            // laporan tidak punya penjaga status di kontrak: cek dulu apakah laporan yang sama sudah tercatat
+            const bukti = await klien.buktiTercatat(dipilih.id, 'InsidenDilaporkan');
+            const sama = bukti && bukti.dari.toLowerCase() === profil.akun.toLowerCase() && bukti.event.InsidenDilaporkan.keterangan === ket.trim();
+            return sama ? bukti : null;
+          })} />
       </Halaman>
     );
   }
@@ -46,9 +52,9 @@ export default function Lapor({ puskesmas = false }) {
 
   return (
     <Halaman>
-      <AppBar judul="Lapor insiden" eyebrow={profil.organisasi} kembali={beranda} />
+      <AppBar judul="Lapor insiden" sub={profil.organisasi} kembali={puskesmas ? beranda : undefined} />
       <div className="content sempit">
-        <Pesan jenis="info" ikon="info">Laporkan keluhan setelah makan, misalnya siswa mual atau makanan berbau. Laporan tercatat permanen di blockchain dan terlihat oleh pengawas.</Pesan>
+        <Pesan jenis="info" ikon="info">Laporkan keluhan setelah makan, misalnya siswa mual atau makanan berbau. Laporan tertaut ke riwayat batch, tercatat permanen di blockchain, dan terlihat oleh pengawas.</Pesan>
         {loading && <Skeleton n={2} />}
         {error && <Pesan>{error.message}</Pesan>}
         {data && (pilihan.length ? (

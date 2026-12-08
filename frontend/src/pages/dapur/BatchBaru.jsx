@@ -46,7 +46,7 @@ export default function BatchBaru() {
 
   return (
     <Halaman>
-      <AppBar judul="Batch baru" eyebrow={profil.organisasi} kembali="/dapur" />
+      <AppBar judul="Batch baru" sub={profil.organisasi} kembali="/dapur" />
       <div className="content sempit">
         {loading && <Skeleton n={1} teks="Memuat daftar sekolah…" />}
         {error && <Pesan>{error.message}</Pesan>}
@@ -67,7 +67,7 @@ export default function BatchBaru() {
             </div>
             <div className="field">
               <label htmlFor="porsi">Jumlah porsi *</label>
-              <Stepper id="porsi" label="satu porsi" value={porsi} onChange={(v) => setPorsi(String(v))} invalid={!!galat.porsi} />
+              <Stepper id="porsi" label="porsi" min={1} value={porsi} onChange={(v) => setPorsi(String(v))} invalid={!!galat.porsi} />
               {galat.porsi ? <Galat>{galat.porsi}</Galat> : <p className="help">Sesuai jumlah siswa penerima di sekolah tujuan.</p>}
             </div>
             <button type="submit" className="btn primary block">Tinjau batch</button>

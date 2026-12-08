@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMuat, useSesi, useTx } from '../../lib/sesi.jsx';
 import { jam } from '../../lib/format.js';
-import { AppBar, Halaman, Hero, Ikon, InfoBatch, Kosong, Overlay, Pesan, Riwayat, Skeleton, TataDetail, useKelayakan } from '../../components/ui.jsx';
+import { AppBar, BilahAksi, Halaman, Hero, Ikon, InfoBatch, Kosong, Overlay, Pesan, Riwayat, Skeleton, TataDetail, useKelayakan } from '../../components/ui.jsx';
 import { BuktiBatch } from '../../components/Bukti.jsx';
 import TxLayar from '../../components/TxLayar.jsx';
 
@@ -25,7 +25,11 @@ export default function DetailKurir() {
         <TxLayar tx={tx}
           teks={{ menunggu: 'Mencatat pengambilan…', tercatat: 'Batch diambil', ditolak: 'Pengambilan ditolak sistem',
             pesan: (x) => `Batch ${b.kode} tercatat diambil pukul ${jam(x.waktu)}. Antar ke ${b.sekolah}.` }}
-          onSelesai={() => nav('/kurir')} onKembali={() => { tutup(); reload(); }} onUlang={ulangi} />
+          onSelesai={() => nav('/kurir')} onKembali={() => { tutup(); reload(); }}
+          onUlang={() => ulangi(async () => {
+            const bukti = (await klien.batch(b.id)).status >= 2 ? await klien.buktiTercatat(b.id, 'BatchDiambil') : null;
+            return bukti && bukti.dari.toLowerCase() === profil.akun.toLowerCase() ? bukti : null;
+          })} />
       </Halaman>
     );
   }
@@ -34,8 +38,8 @@ export default function DetailKurir() {
   const saya = b.akun.kurir.toLowerCase() === profil.akun.toLowerCase();
   return (
     <Halaman>
-      <AppBar judul={`Batch ${b.kode}`} eyebrow={`${b.dapur} → ${b.sekolah}`} kembali="/kurir" />
-      <div className="content">
+      <AppBar judul={`Batch ${b.kode}`} sub={`${b.dapur} → ${b.sekolah}`} kembali="/kurir" />
+      <div className={`content${b.status === 1 ? ' ber-bilah' : ''}`}>
         <TataDetail
           utama={<>
             <Hero b={b} k={k} />
@@ -46,12 +50,14 @@ export default function DetailKurir() {
             <InfoBatch b={b} />
           </>}
           samping={<>
-            <Riwayat b={b} />
+            <Riwayat b={b} k={k} />
             <BuktiBatch kode={b.kode} />
           </>} />
       </div>
       {b.status === 1 && (
-        <div className="actions"><button type="button" className="btn primary" onClick={() => setTanya(true)}><Ikon n="truck" />Ambil batch</button></div>
+        <BilahAksi petunjuk="Pastikan label wadah sesuai sebelum mencatat pengambilan.">
+          <button type="button" className="btn primary" onClick={() => setTanya(true)}><Ikon n="truck" />Ambil batch</button>
+        </BilahAksi>
       )}
 
       {tanya && (
