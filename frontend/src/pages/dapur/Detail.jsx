@@ -27,7 +27,7 @@ export default function DetailDapur() {
             pesan: (x) => `Batch ${b.kode} selesai dimasak pukul ${jam(x.waktu)}. Batas konsumsi ${jam(x.waktu + 4 * 3600)}.` }}
           labelSelesai="Kembali ke batch" onSelesai={() => { tutup(); reload(); }}
           onKembali={() => { tutup(); reload(); }}
-          onUlang={() => ulangi(async () => ((await klien.batch(b.id)).status >= 1 ? klien.buktiTercatat(b.id, 'BatchSelesaiMasak') : null))} />
+          onUlang={ulangi} />
       </Halaman>
     );
   }
@@ -71,7 +71,7 @@ export default function DetailDapur() {
           <p className="warn-line">Hitungan 4 jam dimulai dari waktu blok saat dicatat. Catat hanya jika makanan benar-benar sudah matang.</p>
           <div className="row">
             <button type="button" className="btn secondary" onClick={() => setTanya(false)}>Batal</button>
-            <button type="button" className="btn primary" onClick={() => { setTanya(false); jalankan((onStatus) => klien.catatSelesaiMasak(b.id, { onStatus })); }}>Catat sekarang</button>
+            <button type="button" className="btn primary" onClick={() => { setTanya(false); jalankan((opsi) => klien.catatSelesaiMasak(b.id, opsi)); }}>Catat sekarang</button>
           </div>
         </Overlay>
       )}

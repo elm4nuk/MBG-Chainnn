@@ -1,0 +1,63 @@
+
+> mbg-chain@0.1.0 test
+> npm run compile && mocha --timeout 60000
+
+
+> mbg-chain@0.1.0 compile
+> node scripts/compile.js
+
+✔ MBGChain dikompilasi dengan solc 0.8.30+commit.73712a01.Emscripten.clang (EVM paris)
+  41 entri ABI · bytecode runtime 8489 byte → build/MBGChain.json
+
+
+  MBGChain
+    Pendaftaran peserta jaringan (admin BGN)
+      ✔ akun yang men-deploy kontrak menjadi admin
+      ✔ selain admin tidak bisa mendaftarkan organisasi atau petugas
+      ✔ organisasi dan petugas harus valid
+      ✔ petugas yang dinonaktifkan tidak bisa mencatat lagi
+    Alur batch dari dapur sampai disajikan
+      ✔ mencatat setiap titik serah terima beserta pelaku dan waktunya
+      ✔ urutan status tidak bisa dilompati
+      ✔ hanya peran yang tepat yang bisa mencatat tiap tahap
+      ✔ dapur atau sekolah lain tidak bisa mencatat batch yang bukan miliknya
+      ✔ jumlah porsi divalidasi di setiap tahap
+    Aturan batas konsumsi 4 jam
+      ✔ status kelayakan berubah Aman → Mendekati batas → Kedaluwarsa
+      ✔ penyajian sebelum batas diterima kontrak
+      ✔ penyajian setelah batas ditolak kontrak (BatasWaktuTerlewati)
+      ✔ alasan "lewat batas" hanya sah setelah batch benar-benar kedaluwarsa
+      ✔ penolakan karena kondisi bisa kapan saja, tetapi alasan wajib diisi
+      ✔ batch yang sudah disajikan atau ditolak tidak bisa dicatat ulang
+    Insiden dan keterbukaan data
+      ✔ insiden hanya dari sekolah tujuan atau Puskesmas, setelah batch diterima
+      ✔ siapa pun bisa membaca data batch tanpa akun terdaftar
+    Klien viem untuk front-end
+      ✔ membaca peran dan organisasi akun saat masuk
+      ✔ menampilkan batch lengkap dengan status kelayakan dan riwayat
+      ✔ mengirim transaksi dengan tahap memeriksa → menunggu → tercatat
+      ✔ menerjemahkan penolakan kontrak menjadi pesan untuk pengguna
+      ✔ menyediakan daftar organisasi, petugas, dan semua batch untuk admin & pengawas
+      ✔ alat demo dapat memajukan jam blockchain lokal
+      ✔ mengenali pesan gagal jaringan dari Node maupun browser
+      ✔ melaporkan gagal jaringan bila node tidak bisa dihubungi
+
+  Pemakaian gas per fungsi (Hardhat, hardfork shanghai, solc 0.8.30, optimizer 200):
+┌─────────┬───────────────────────┬───────────┬───────────────┐
+│ (index) │ fungsi                │ transaksi │ gas rata-rata │
+├─────────┼───────────────────────┼───────────┼───────────────┤
+│ 0       │ '(deploy)'            │ 1         │ 1886252       │
+│ 1       │ 'daftarkanOrganisasi' │ 6         │ 78162         │
+│ 2       │ 'daftarkanPetugas'    │ 7         │ 72534         │
+│ 3       │ 'nonaktifkanPetugas'  │ 1         │ 28089         │
+│ 4       │ 'daftarkanBatch'      │ 17        │ 171967        │
+│ 5       │ 'catatSelesaiMasak'   │ 15        │ 42854         │
+│ 6       │ 'ambilBatch'          │ 14        │ 40163         │
+│ 7       │ 'terimaBatch'         │ 11        │ 60390         │
+│ 8       │ 'catatPenyajian'      │ 4         │ 62749         │
+│ 9       │ 'tolakBatch'          │ 2         │ 65496         │
+│ 10      │ 'laporkanInsiden'     │ 2         │ 37560         │
+└─────────┴───────────────────────┴───────────┴───────────────┘
+
+
+  25 passing (736ms)

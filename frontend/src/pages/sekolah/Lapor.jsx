@@ -31,12 +31,7 @@ export default function Lapor({ puskesmas = false }) {
           teks={{ menunggu: 'Mengirim laporan insiden…', tercatat: 'Laporan insiden tercatat', ditolak: 'Laporan ditolak sistem',
             pesan: (x) => `Laporan untuk batch ${kode} tercatat pukul ${jam(x.waktu)} dan dapat dilihat pengawas.` }}
           onSelesai={() => nav(beranda)} onKembali={tutup}
-          onUlang={() => ulangi(async () => {
-            // laporan tidak punya penjaga status di kontrak: cek dulu apakah laporan yang sama sudah tercatat
-            const bukti = await klien.buktiTercatat(dipilih.id, 'InsidenDilaporkan');
-            const sama = bukti && bukti.dari.toLowerCase() === profil.akun.toLowerCase() && bukti.event.InsidenDilaporkan.keterangan === ket.trim();
-            return sama ? bukti : null;
-          })} />
+          onUlang={ulangi} />
       </Halaman>
     );
   }
@@ -90,7 +85,7 @@ export default function Lapor({ puskesmas = false }) {
           <p className="warn-line">Laporan tidak bisa dihapus setelah tercatat.</p>
           <div className="row">
             <button type="button" className="btn secondary" onClick={() => setTinjau(false)}>Ubah</button>
-            <button type="button" className="btn primary" onClick={() => { setTinjau(false); jalankan((onStatus) => klien.laporkanInsiden(dipilih.id, ket.trim(), { onStatus })); }}>Kirim laporan</button>
+            <button type="button" className="btn primary" onClick={() => { setTinjau(false); jalankan((opsi) => klien.laporkanInsiden(dipilih.id, ket.trim(), opsi)); }}>Kirim laporan</button>
           </div>
         </Overlay>
       )}

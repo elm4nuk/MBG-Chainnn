@@ -310,7 +310,7 @@ input.invalid,textarea.invalid,[aria-invalid="true"]:not(.kode-input input){bord
 .sorot.ok .sorot-nilai{color:var(--ok)}.sorot.bad .sorot-nilai{color:var(--bad)}.sorot.netral .sorot-nilai{color:var(--primary)}
 .sorot-ket{font-size:13px;font-weight:600;color:var(--muted)}
 .sorot-ket.warn{color:var(--warn)}.sorot-ket.bad{color:var(--bad-ink);font-weight:700}
-.rinci{margin:0;display:grid;gap:10px;font-size:14px;line-height:20px}
+.rinci{margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;font-size:14px;line-height:20px}
 .rinci>div{display:flex;justify-content:space-between;gap:16px}
 .rinci dt{color:var(--muted);font-weight:600;flex:none}
 .rinci dd{margin:0;font-weight:700;text-align:right;min-width:0;overflow-wrap:anywhere}

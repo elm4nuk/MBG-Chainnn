@@ -130,23 +130,38 @@ export function useTx() {
   const sibuk = useRef(false); // satu transaksi pada satu waktu: ketukan ganda tidak mengirim dua kali
   // jam chain diperbarui sebelum hasil ditampilkan (paling lama 1,5 detik), mis. setelah ditolak karena batas 4 jam
   const segarkan = useCallback(() => Promise.race([sinkron().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]), [sinkron]);
-  const jalankan = useCallback(async (aksi, pulihkan) => {
+  const jalankan = useCallback(async (aksi, lanjutan = null) => {
     if (sibuk.current) return null;
     sibuk.current = true;
     const mulai = Date.now();
-    setTx({ tahap: 'memeriksa', aksi, pulihkan });
+    // Jejak kiriman (nonce akun + blok, lalu hash) dari klien. Disimpan supaya "Coba lagi" setelah koneksi putus
+    // bisa memastikan dulu nasib kiriman sebelumnya dan tidak pernah mencatat dua kali (lihat klien: _kirim).
+    let jejak = lanjutan;
+    setTx({ tahap: 'memeriksa', aksi, jejak });
     try {
-      // "Coba lagi" setelah koneksi putus: periksa dulu apakah transaksi sebelumnya ternyata sudah tercatat.
-      const lama = pulihkan ? await pulihkan() : null;
-      const bukti = lama || await aksi((tahap, data) => {
-        if (tahap === 'menunggu') setTx((t) => ({ ...t, tahap: 'menunggu', txHash: data.txHash, dikirim: Date.now() / 1000 }));
+      const bukti = await aksi({
+        lanjutan: jejak || undefined,
+        onStatus: (tahap, data) => {
+          if (tahap === 'disiapkan') { jejak = data; setTx((t) => ({ ...t, jejak })); }
+          if (tahap === 'menunggu') {
+            jejak = { ...jejak, txHash: data.txHash };
+            setTx((t) => ({ ...t, tahap: 'menunggu', txHash: data.txHash, jejak, dikirim: Date.now() / 1000 }));
+          }
+        },
       });
       // tampilkan "menunggu konfirmasi" sebentar agar tidak berkedip di jaringan lokal yang sangat cepat
       await new Promise((r) => setTimeout(r, Math.max(0, 1100 - (Date.now() - mulai))));
       await segarkan();
-      setTx((t) => ({ ...t, tahap: 'tercatat', bukti, dipulihkan: !!lama }));
+      setTx((t) => ({ ...t, tahap: 'tercatat', bukti, dipulihkan: !!bukti.dipulihkan }));
       return bukti;
-    } catch (error) {
+    } catch (asli) {
+      // Klien selalu melempar KesalahanMBG (jenis 'ditolak' | 'jaringan'). Galat lain berarti kendala di aplikasi:
+      // jangan ditampilkan sebagai penolakan kontrak.
+      let error = asli;
+      if (!asli?.jenis) {
+        console.error(asli);
+        error = Object.assign(new Error('Terjadi kendala di aplikasi, bukan penolakan dari kontrak. Muat ulang halaman, lalu periksa data sebelum mencatat lagi.'), { jenis: 'aplikasi', kode: '' });
+      }
       await new Promise((r) => setTimeout(r, 500));
       await segarkan();
       setTx((t) => ({ ...t, tahap: 'gagal', error, waktuGagal: sekarang() }));
@@ -155,7 +170,11 @@ export function useTx() {
       sibuk.current = false;
     }
   }, [segarkan, sekarang]);
-  /** Ulangi transaksi yang gagal. `pulihkan` (opsional) mengembalikan bukti bila transaksi lama sudah tercatat. */
-  const ulangi = useCallback((pulihkan) => (tx?.aksi ? jalankan(tx.aksi, pulihkan) : null), [tx, jalankan]);
+  /**
+   * Ulangi transaksi yang gagal karena koneksi. Jejak kiriman sebelumnya ikut dikirim, jadi kalau transaksi pertama
+   * ternyata sudah masuk blok, buktinya yang ditampilkan dan tidak ada transaksi kedua. Tanpa argumen: aman dipasang
+   * langsung sebagai onClick.
+   */
+  const ulangi = useCallback(() => (tx?.aksi ? jalankan(tx.aksi, tx.jejak || null) : null), [tx, jalankan]);
   return { tx, jalankan, ulangi, tutup: () => setTx(null) };
 }

@@ -61,7 +61,7 @@ export function HasilTercatat({ alur, b, tx, n, alasan, pencatat, sekarang, onBe
       <LayarHasil nada={isi.nada} judul={isi.judul} pesan={isi.pesan} aksi={isi.aksi}>
         {isi.kartu}
         <KartuBukti bukti={bukti} pencatat={pencatat} />
-        {tx.dipulihkan && <p className="hasil-catatan" role="status">Transaksi pertama ternyata sudah tercatat, jadi tidak dikirim ulang.</p>}
+        {tx.dipulihkan && <p className="hasil-catatan" role="status">Pencatatan pertama ternyata sudah masuk, jadi tidak dikirim ulang.</p>}
       </LayarHasil>
     </Halaman>
   );
@@ -99,7 +99,8 @@ export function HasilDitolak({ alur, jenis, b, tx, onTolak, onBeranda, onBatch }
   } else {
     isi = {
       judul: `${KATA[alur]} tidak tercatat`,
-      pesan: `${e.message || 'Kontrak membatalkan transaksi ini.'} Status batch ${b.kode} tidak berubah.`,
+      // KirimanTidakPasti: nasib kiriman sebelumnya tidak bisa dipastikan, jadi jangan klaim status tidak berubah
+      pesan: e.kode === 'KirimanTidakPasti' ? e.message : `${e.message || 'Kontrak membatalkan transaksi ini.'} Status batch ${b.kode} tidak berubah.`,
       kartu: null,
       aksi: (
         <>
@@ -113,7 +114,7 @@ export function HasilDitolak({ alur, jenis, b, tx, onTolak, onBeranda, onBatch }
     <Halaman>
       <LayarHasil nada="bad" gagal judul={isi.judul} pesan={isi.pesan} aksi={isi.aksi}>
         {isi.kartu}
-        <KartuRespons fungsi={FUNGSI[alur]} kode={e.kode} waktu={tx.waktuGagal} />
+        {e.jenis === 'ditolak' && <KartuRespons fungsi={FUNGSI[alur]} kode={e.kode} waktu={tx.waktuGagal} />}
       </LayarHasil>
     </Halaman>
   );

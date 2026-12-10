@@ -2,8 +2,8 @@
 // Dipakai juga oleh script demo dan unit test, jadi koneksi front-end teruji dengan kode yang sama.
 // API kelas ini sama dengan versi Web3.js sebelumnya, sehingga layar aplikasi tidak perlu berubah.
 import {
-  BaseError, ContractFunctionRevertedError, HttpRequestError, TimeoutError,
-  createPublicClient, createWalletClient, custom, getAddress, http, parseEventLogs,
+  BaseError, ContractFunctionRevertedError, HttpRequestError, TimeoutError, TransactionNotFoundError,
+  createPublicClient, createWalletClient, custom, encodeFunctionData, getAddress, http, parseEventLogs,
 } from 'viem';
 
 export const JENIS_ORGANISASI = ['Belum terdaftar', 'SPPG', 'Mitra distribusi', 'Sekolah', 'Puskesmas'];
@@ -24,6 +24,7 @@ export const PESAN_ERROR = {
   BatasWaktuTerlewati: 'Batas 4 jam sudah lewat, penyajian ditolak sistem. Catat penolakan batch.',
   BelumKedaluwarsa: 'Batch belum melewati batas 4 jam. Pilih alasan penolakan lain.',
   BelumMasuk: 'Masuk terlebih dahulu.',
+  KirimanTidakPasti: 'Pencatatan sebelumnya belum bisa dipastikan masuk atau tidak. Muat ulang data sebelum mencatat lagi.',
 };
 
 export const kodeBatch = (id) => `B-${String(id).padStart(4, '0')}`;
@@ -31,6 +32,18 @@ export const idBatch = (kodeAtauId) => Number(String(kodeAtauId).replace(/[^0-9]
 
 const angka = (x) => Number(x ?? 0); // viem mengembalikan BigInt untuk uint
 const ALAMAT_KOSONG = /^0x0{40}$/i;
+/** Jumlah blok yang ditelusuri saat memastikan nasib kiriman sebelumnya (chain lokal: ±1 blok per 5 detik). */
+const BATAS_TELUSUR = 720;
+const sama = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+/**
+ * Node MENJAWAB bahwa nonce kiriman tidak sesuai (mis. akun yang sama baru dipakai di perangkat lain).
+ * Gagal jaringan bukan galat nonce: pesan HTTP viem memuat isi permintaan, termasuk kata "nonce".
+ */
+function galatNonce(e) {
+  if (!(e instanceof BaseError)) return /nonce/i.test(String(e?.message || ''));
+  if (e.walk((x) => x instanceof HttpRequestError || x instanceof TimeoutError)) return false;
+  return /nonce|already known|already imported/i.test(`${e.shortMessage || ''} ${e.details || ''}`);
+}
 
 /** Kesalahan yang siap ditampilkan. jenis: 'ditolak' (aturan kontrak) | 'jaringan' (node tidak terjangkau). */
 export class KesalahanMBG extends Error {
@@ -224,31 +237,6 @@ export class MBGChainClient {
     }));
   }
 
-  /**
-   * Bukti transaksi yang SUDAH tercatat untuk satu tahap batch (dibaca dari event kontrak), atau null bila belum ada.
-   * Dipakai sebelum "Coba lagi" setelah koneksi terputus: kalau transaksi pertama ternyata sudah masuk blok,
-   * aplikasi menampilkan bukti ini dan TIDAK mengirim transaksi kedua.
-   * namaEvent: BatchDiterima | BatchDisajikan | BatchDitolak | BatchDiambil | BatchSelesaiMasak.
-   */
-  async buktiTercatat(kodeAtauId, namaEvent) {
-    const id = idBatch(kodeAtauId);
-    const e = (await this._event(namaEvent, { id: BigInt(id) })).at(-1);
-    if (!e) return null;
-    const [blok, tx, receipt] = await Promise.all([
-      this._jalankan(() => this.publik.getBlock({ blockNumber: e.blockNumber })),
-      this._jalankan(() => this.publik.getTransaction({ hash: e.transactionHash })),
-      this._jalankan(() => this.publik.getTransactionReceipt({ hash: e.transactionHash })),
-    ]);
-    return {
-      txHash: e.transactionHash,
-      blok: angka(e.blockNumber),
-      waktu: angka(blok.timestamp),
-      gas: angka(receipt.gasUsed),
-      dari: tx?.from ? getAddress(tx.from) : '',
-      event: { [namaEvent]: normalisasi(e.args) },
-    };
-  }
-
   // ------------------------------------------------------------ Transaksi (butuh akun yang sudah masuk)
 
   /** jenis: 1 = SPPG, 2 = mitra distribusi, 3 = sekolah, 4 = Puskesmas (khusus admin BGN) */
@@ -269,26 +257,52 @@ export class MBGChainClient {
    * Alur satu transaksi, sama dengan state UI di Session 10:
    * memeriksa -> menunggu (Pending) -> tercatat (Confirmed), atau gagal (Rejected / Failed).
    * Tidak ada pop-up dompet: akun petugas dikelola jaringan berizin (di prototype: akun node lokal).
+   *
+   * "Coba lagi" yang aman untuk SEMUA fungsi, termasuk yang tidak dijaga status di kontrak (daftarkanBatch,
+   * daftarkanOrganisasi, laporkanInsiden): tepat sebelum mengirim, klien mencatat jejak kiriman { nonce, blokAwal }
+   * dan melaporkannya lewat onStatus('disiapkan', jejak). Transaksi dikirim dengan nonce itu. Bila koneksi putus,
+   * pemanggil mengulang dengan opsi.lanjutan = jejak (ditambah txHash bila sudah diketahui). Klien lalu memeriksa
+   * dulu apakah kiriman lama sudah masuk blok: kalau sudah, buktinya dikembalikan dengan dipulihkan: true dan tidak
+   * ada transaksi kedua; kalau belum, transaksi dikirim ulang dengan nonce yang sama, sehingga jaringan hanya bisa
+   * menerima salah satunya.
    */
-  async _kirim(fungsi, args, { onStatus } = {}) {
+  async _kirim(fungsi, args, { onStatus, lanjutan } = {}) {
     const lapor = (tahap, data) => onStatus && onStatus(tahap, data);
     if (!this.akun) throw new KesalahanMBG('ditolak', 'BelumMasuk', PESAN_ERROR.BelumMasuk);
     const panggilan = { address: this.alamat, abi: this.abi, functionName: fungsi, args, account: this.akun };
+    let jejak = Number.isInteger(lanjutan?.nonce) ? { ...lanjutan } : null;
     try {
       lapor('memeriksa');
-      await this.publik.simulateContract(panggilan);         // simulasi (eth_call): aturan kontrak dicek tanpa biaya
-      const gas = await this.publik.estimateContractGas(panggilan);
-      const txHash = await this.dompet.writeContract({ ...panggilan, gas: (gas * 12n) / 10n, chain: null });
-      lapor('menunggu', { txHash });
-      const receipt = await this.publik.waitForTransactionReceipt({ hash: txHash });
-      if (receipt.status !== 'success') throw Object.assign(new Error('Transaksi gagal dieksekusi'), { receipt });
-      const blok = await this.publik.getBlock({ blockNumber: receipt.blockNumber });
-      const event = Object.fromEntries(parseEventLogs({ abi: this.abi, logs: receipt.logs })
-        .filter((l) => l.address.toLowerCase() === this.alamat.toLowerCase())
-        .map((l) => [l.eventName, normalisasi(l.args)]));
-      const bukti = { txHash, blok: angka(receipt.blockNumber), waktu: angka(blok.timestamp), gas: angka(receipt.gasUsed), dari: this.akun, fungsi, event };
-      lapor('tercatat', bukti);
-      return bukti;
+      for (let upaya = 0; ; upaya += 1) {
+        if (jejak) {
+          const lama = await this._periksaKiriman(jejak, panggilan);
+          if (lama.bukti) { lapor('tercatat', lama.bukti); return lama.bukti; }
+          if (lama.baru) jejak = null; // nonce itu dipakai transaksi lain: kiriman lama pasti tidak masuk
+        }
+        await this.publik.simulateContract(panggilan);         // simulasi (eth_call): aturan kontrak dicek tanpa biaya
+        const gas = await this.publik.estimateContractGas(panggilan);
+        if (!jejak) {
+          const [nonce, blok] = await Promise.all([
+            this.publik.getTransactionCount({ address: this.akun, blockTag: 'pending' }),
+            this.publik.getBlockNumber({ cacheTime: 0 }),
+          ]);
+          jejak = { nonce, blokAwal: angka(blok) };
+          lapor('disiapkan', { ...jejak });
+        }
+        let txHash;
+        try {
+          txHash = await this.dompet.writeContract({ ...panggilan, nonce: jejak.nonce, gas: (gas * 12n) / 10n, chain: null });
+        } catch (e) {
+          // Nonce sudah terpakai sebelum kiriman ini sampai: pastikan dulu milik siapa, baru putuskan kirim ulang.
+          if (upaya === 0 && galatNonce(e)) continue;
+          throw e;
+        }
+        jejak.txHash = txHash;
+        lapor('menunggu', { txHash });
+        const bukti = await this._tungguBukti(txHash, fungsi);
+        lapor('tercatat', bukti);
+        return bukti;
+      }
     } catch (e) {
       let err = terjemahkanError(e, this.abi);
       if (err.kode === 'TidakDiketahui') {
@@ -298,6 +312,49 @@ export class MBGChainClient {
       lapor('gagal', err);
       throw err;
     }
+  }
+
+  /** Tunggu receipt lalu susun bukti transaksi. Receipt yang gagal dieksekusi dilempar sebagai error. */
+  async _tungguBukti(txHash, fungsi, dipulihkan = false) {
+    const receipt = await this.publik.waitForTransactionReceipt({ hash: txHash });
+    if (receipt.status !== 'success') throw Object.assign(new Error('Transaksi gagal dieksekusi'), { receipt });
+    const blok = await this.publik.getBlock({ blockNumber: receipt.blockNumber });
+    const event = Object.fromEntries(parseEventLogs({ abi: this.abi, logs: receipt.logs })
+      .filter((l) => sama(l.address, this.alamat))
+      .map((l) => [l.eventName, normalisasi(l.args)]));
+    const bukti = { txHash, blok: angka(receipt.blockNumber), waktu: angka(blok.timestamp), gas: angka(receipt.gasUsed), dari: this.akun, fungsi, event };
+    return dipulihkan ? { ...bukti, dipulihkan: true } : bukti;
+  }
+
+  /**
+   * Nasib kiriman sebelumnya (lihat _kirim). Hasil:
+   * { bukti } sudah tercatat, jangan kirim lagi · { baru: true } nonce dipakai transaksi lain, kiriman lama tidak
+   * akan pernah masuk · {} belum masuk blok, aman dikirim ulang dengan nonce yang sama.
+   */
+  async _periksaKiriman(jejak, panggilan) {
+    const fungsi = panggilan.functionName;
+    if (jejak.txHash) {
+      // Hash sudah diketahui: transaksi ada di node (sudah masuk blok atau masih antre), cukup tunggu receipt-nya.
+      const tx = await this.publik.getTransaction({ hash: jejak.txHash }).catch((e) => {
+        if (e instanceof TransactionNotFoundError) return null;
+        throw e;
+      });
+      if (tx) return { bukti: await this._tungguBukti(jejak.txHash, fungsi, true) };
+    }
+    const terpakai = await this.publik.getTransactionCount({ address: this.akun, blockTag: 'latest' });
+    if (terpakai <= jejak.nonce) return {};
+    // Nonce sudah terpakai. Cari transaksinya di blok sejak jejak dibuat, lalu cocokkan dengan panggilan ini.
+    const data = encodeFunctionData({ abi: this.abi, functionName: fungsi, args: panggilan.args });
+    const akhir = Math.min(angka(await this.publik.getBlockNumber({ cacheTime: 0 })), jejak.blokAwal + BATAS_TELUSUR);
+    for (let dari = jejak.blokAwal; dari <= akhir; dari += 24) {
+      const nomor = Array.from({ length: Math.min(24, akhir - dari + 1) }, (_, i) => BigInt(dari + i));
+      const blok = await Promise.all(nomor.map((blockNumber) => this.publik.getBlock({ blockNumber, includeTransactions: true })));
+      const tx = blok.flatMap((b) => b.transactions).find((t) => sama(t.from, this.akun) && t.nonce === jejak.nonce);
+      if (!tx) continue;
+      if (!sama(tx.to, this.alamat) || !sama(tx.input, data)) return { baru: true };
+      return { bukti: await this._tungguBukti(tx.hash, fungsi, true) };
+    }
+    throw new KesalahanMBG('ditolak', 'KirimanTidakPasti', PESAN_ERROR.KirimanTidakPasti);
   }
 
   // ------------------------------------------------------------ Internal

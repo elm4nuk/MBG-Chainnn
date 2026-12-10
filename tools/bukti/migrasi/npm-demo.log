@@ -1,0 +1,25 @@
+
+MBG-Chain · demo alur kritis PIC sekolah
+
+1. Masuk sebagai PIC-RI03-021 → Sinta · SDN Rawa Indah 03 (peran Sekolah)
+2. Beranda: 3 batch menunggu keputusan
+   B-0001  Kedaluwarsa      lewat 25 menit
+   B-0002  Mendekati batas  sisa 45 menit
+   B-0003  Aman             sisa 1 jam 35 menit
+3. Pindai QR B-0002: Nasi, ayam teriyaki, tumis buncis, pisang
+   120 porsi diterima · Mendekati batas · sisa 45 menit
+4. Catat penyajian 118 porsi
+   … menunggu konfirmasi jaringan (tx 0x3cf5fcf0…3362)
+   ✔ tercatat di blok 53 · gas 62.749
+5. Coba catat penyajian B-0001 (sudah lewat batas)
+   ✖ Ditolak sistem: Batas 4 jam sudah lewat, penyajian ditolak sistem. Catat penolakan batch.
+6. Tolak B-0001: alasan "Lewat batas 4 jam", 120 porsi
+   … menunggu konfirmasi jaringan (tx 0x9657fe8e…02d1)
+   ✔ tercatat di blok 54 · gas 65.637
+7. Verifikasi publik B-0002 tanpa login: Disajikan 118 porsi
+   21.01  Didaftarkan       SPPG Cakung Barat
+   22.46  Selesai masak     Rina
+   23.16  Diambil kurir     Budi
+   00.11  Diterima sekolah  Sinta
+   02.01  Disajikan         Sinta
+   jejak audit: 5 event on-chain (BatchDidaftarkan → BatchSelesaiMasak → BatchDiambil → BatchDiterima → BatchDisajikan)

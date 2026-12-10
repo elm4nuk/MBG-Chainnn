@@ -1,0 +1,77 @@
+
+1/4 Menyalakan blockchain lokal (Hardhat) di http://127.0.0.1:8585
+
+RPC siap (chainId 1337).
+
+2/4 Deploy kontrak
+
+> mbg-chain@0.1.0 deploy
+> npm run compile && node scripts/deploy.js
+
+
+MBG-Chain lokal (Hardhat) berjalan di http://127.0.0.1:8585 (chainId 1337, blok baru minimal tiap 5 detik)
+
+┌─────────┬──────────────────────────────────────────────┬──────────────────────────────────────┐
+│ (index) │ alamat                                       │ peran                                │
+├─────────┼──────────────────────────────────────────────┼──────────────────────────────────────┤
+│ 0       │ '0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1' │ 'Admin BGN (deployer)'               │
+│ 1       │ '0xFFcf8FDEE72ac11b5c542428B35EEF5769C409f0' │ 'Petugas dapur · SPPG Cakung Barat'  │
+│ 2       │ '0x22d491Bde2303f2f43325b2108D26f1eAbA1e32b' │ 'Kurir Budi · Mitra Logistik Cakung' │
+│ 3       │ '0xE11BA2b4D45Eaed5996Cd0823791E0C93114882d' │ 'Kurir Rudi · Mitra Logistik Cakung' │
+│ 4       │ '0xd03ea8624C8C5987235048901fB614fDcA89b117' │ 'PIC Sinta · SDN Rawa Indah 03'      │
+│ 5       │ '0x95cED938F7991cd0dFcb48F0a06a40FA1aF46EBC' │ 'PIC Dimas · SDN Rawa Indah 05'      │
+│ 6       │ '0x3E5e9111Ae8eB78Fe1CC3bb8915d5D461F3Ef9A9' │ 'Petugas · Puskesmas Cakung'         │
+│ 7       │ '0x28a8746e75304c0780E011BEd21C72cD78cd535E' │ 'Petugas dapur · SPPG Pulo Gebang'   │
+│ 8       │ '0xACa94ef8bD5ffEE41947b4585a84BdA5a3d3DA6E' │ '(cadangan)'                         │
+│ 9       │ '0x1dF62f291b2E969fB0849d99D9Ce41e2F137006e' │ '(cadangan)'                         │
+└─────────┴──────────────────────────────────────────────┴──────────────────────────────────────┘
+Langkah berikutnya di terminal lain:  npm run deploy  →  npm run seed  →  npm run app
+Tekan Ctrl+C untuk berhenti (data chain lokal akan hilang).
+
+
+> mbg-chain@0.1.0 compile
+> node scripts/compile.js
+
+✔ MBGChain dikompilasi dengan solc 0.8.30+commit.73712a01.Emscripten.clang (EVM paris)
+  41 entri ABI · bytecode runtime 8489 byte → build/MBGChain.json
+Deploy MBGChain ke jaringan lokal (chainId 1337) dari akun admin 0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1
+  transaksi dikirim : 0x1fbf757e5d7d6290926e0442f078bff60ea544fe207f9dc7ea078b7a2f42955e
+✔ MBGChain ter-deploy di 0xe78A0F7E598Cc8b0Bb87894B0F60dD2a88d6a8Ab
+  blok 1 · gas 1.886.252 · admin terbaca 0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1
+  BATAS_KONSUMSI terbaca dari kontrak = 4 jam
+  alamat + ABI disimpan di deployments/lokal.json (+ frontend/public/kontrak.json)
+
+3/4 Mengisi data demo
+
+> mbg-chain@0.1.0 seed
+> node scripts/seed.js
+
+✔ Data demo terisi: 6 organisasi, 7 petugas, 6 batch
+  jam chain sekarang 02.01 · akun login demo di deployments/akun-demo.json
+┌─────────┬──────────┬─────────────────────┬────────────────────┬───────────────────┬──────────────────────────┐
+│ (index) │ batch    │ sekolah             │ status             │ kelayakan         │ batas konsumsi           │
+├─────────┼──────────┼─────────────────────┼────────────────────┼───────────────────┼──────────────────────────┤
+│ 0       │ 'B-0001' │ 'SDN Rawa Indah 03' │ 'Diterima'         │ 'Kedaluwarsa'     │ '01.36 · lewat 25 menit' │
+│ 1       │ 'B-0002' │ 'SDN Rawa Indah 03' │ 'Diterima'         │ 'Mendekati batas' │ '02.46 · sisa 0 j 45 m'  │
+│ 2       │ 'B-0003' │ 'SDN Rawa Indah 03' │ 'Diterima'         │ 'Aman'            │ '03.36 · sisa 1 j 35 m'  │
+│ 3       │ 'B-0004' │ 'SDN Rawa Indah 03' │ 'Dalam perjalanan' │ 'Aman'            │ '05.26 · sisa 3 j 25 m'  │
+│ 4       │ 'B-0005' │ 'SDN Rawa Indah 05' │ 'Disajikan'        │ '—'               │ '—'                      │
+│ 5       │ 'B-0006' │ 'SDN Rawa Indah 03' │ 'Terdaftar'        │ 'Belum dimasak'   │ '—'                      │
+└─────────┴──────────┴─────────────────────┴────────────────────┴───────────────────┴──────────────────────────┘
+
+4/4 Menyalakan aplikasi
+
+Alamat aplikasi:
+  http://localhost:5185
+  http://192.168.1.9:5185
+
+Tekan Ctrl+C untuk menghentikan chain dan aplikasi. Data chain ini akan hilang.
+
+
+  VITE v8.3.3  ready in 114 ms
+
+  ➜  Local:   http://localhost:5185/
+  ➜  Network: http://192.168.1.9:5185/  en0
+  Error: VM Exception while processing transaction: reverted with an unrecognized custom error (return data: 0x94218368000000000000000000000000000000000000000000000000000000006acd289d)
+
+Menghentikan proses demo yang dibuat launcher…

@@ -15,6 +15,7 @@ Aplikasi React (frontend/) ──► client/mbgchain.js (viem) ──► node EV
 - **Penerima menandatangani serah terima.** Kurir mencatat saat mengambil batch, PIC sekolah mencatat saat menerima.
 - **Aturan 4 jam memakai waktu blok**, bukan jam perangkat pengguna. Penyajian setelah batas ditolak kontrak.
 - **Tanpa pop-up dompet.** Akun petugas dikelola jaringan (di prototipe: akun node Hardhat lokal).
+- **"Coba lagi" tidak pernah mencatat dua kali.** Sebelum mengirim, klien menyimpan jejak kiriman (nonce akun + nomor blok) dan mengirim transaksi dengan nonce itu. Bila koneksi putus, "Coba lagi" memeriksa dulu apakah kiriman tadi sudah masuk blok: kalau sudah, bukti transaksi pertama yang ditampilkan; kalau belum, transaksi dikirim ulang dengan nonce yang sama. Berlaku untuk semua peran, termasuk pendaftaran batch, organisasi, dan laporan insiden yang tidak dijaga status di kontrak (`client/mbgchain.js`, `_kirim`).
 
 ## Struktur folder
 
@@ -39,7 +40,7 @@ Untuk presentasi di Mac, ikuti langkah lengkap di [DEMO-MAC.md](DEMO-MAC.md) (pe
 
 ```bash
 npm install          # sekali: kontrak, klien, dan aplikasi React
-npm test             # compile + 31 unit test + tabel gas
+npm test             # compile + 39 unit test + tabel gas
 
 npm run demo:start   # cara termudah: chain, deploy, seed, dan app dalam satu terminal
 ```
@@ -94,12 +95,12 @@ Satu aplikasi dan satu sumber data (smart contract) untuk semua ukuran layar; ha
 
 ## Demo online (GitHub Pages)
 
-https://elm4nuk.github.io/MBG-Chainnn/ menjalankan aplikasi yang sama tanpa server: blockchain Ganache versi browser berjalan **di browser pengunjung** (Hardhat dan Anvil tidak bisa berjalan di browser) (`frontend/src/lib/chainBrowser.js`). Saat halaman dibuka, kontrak MBGChain di-deploy dengan Web3.js lalu diisi data demo yang sama dengan `npm run seed` (`client/skenario-demo.js`), butuh beberapa detik.
+https://elm4nuk.github.io/MBG-Chainnn/ menjalankan aplikasi yang sama tanpa server: blockchain Ganache versi browser berjalan **di browser pengunjung** (Hardhat dan Anvil tidak bisa berjalan di browser) (`frontend/src/lib/chainBrowser.js`). Saat halaman dibuka, kontrak MBGChain di-deploy dengan viem lalu diisi data demo yang sama dengan `npm run seed` (`client/skenario-demo.js`), butuh beberapa detik.
 
 - Data hanya ada di tab tersebut dan kembali ke awal saat halaman dimuat ulang; setiap pengunjung punya chain sendiri.
 - Arsip prototipe klik Session 10 tetap ada di https://elm4nuk.github.io/MBG-Chainnn/prototype/; aplikasi React memakai alur dan desain terbaru.
 - Deploy otomatis oleh GitHub Actions (`.github/workflows/ci.yml`) setiap push ke `main` yang lulus test dan E2E. Build lokal: `npm run pages:build` → `frontend/dist-pages/`; prototype disalin dari `docs/prototype/`.
-- Uji asap: `python tools/pages_smoke.py https://elm4nuk.github.io/MBG-Chainnn/` (login, sajikan, tolak, verifikasi, pantau, HP & desktop).
+- Uji asap (12 pemeriksaan): `python tools/pages_smoke.py https://elm4nuk.github.io/MBG-Chainnn/` (login, sajikan, tolak, verifikasi, pantau, HP & desktop). Untuk build lokal, sajikan `frontend/dist-pages/` di bawah `/MBG-Chainnn/` lalu jalankan tanpa argumen.
 - Untuk presentasi tetap disarankan `npm run demo:start` di laptop, karena tidak bergantung pada unduhan ±9 MB.
 
 ## Akun demo (jaringan lokal)
@@ -134,8 +135,8 @@ Data demo menyiapkan state Figma Hi-Fi MVP v2: setelah `npm run seed`, B-0001 su
 
 ## Pengujian
 
-- `npm test`: 31 unit test untuk kontrak, klien viem, dan aturan alur PIC. Tes kontrak memakai Hardhat Network in-process (hardfork shanghai), termasuk aturan 4 jam dengan memajukan jam blockchain.
-- `npm run test:e2e` (opsional): menyalakan chain uji terpisah di port 8546, deploy + seed, build + preview, lalu menjalankan 31 langkah Playwright untuk semua peran. Runner memulihkan berkas deployment demo dan menghentikan hanya proses uji miliknya. Termasuk pemeriksaan navigasi Admin, panel bukti transaksi, fokus dialog, pemulihan koneksi, dan dashboard mobile tanpa overflow horizontal. Setelah itu `tools/responsif_playwright.py` membuka 19 halaman semua peran di lebar 375, 768, 1024, dan 1440 px (76 pemeriksaan: tanpa scroll horizontal, satu navigasi terlihat, tanpa error console) dan menyimpan screenshot di `tools/shots/responsif/`. Port bisa diganti dengan `E2E_CHAIN_PORT` / `E2E_APP_PORT`, interpreter Python dengan `PYTHON=`. Prasyarat: `pip install playwright && playwright install chromium`.
+- `npm test`: 39 unit test untuk kontrak, klien viem, dan aturan alur PIC. Tes kontrak memakai Hardhat Network in-process (hardfork shanghai), termasuk aturan 4 jam dengan memajukan jam blockchain dan 9 tes "Coba lagi tidak mencatat dua kali" (jawaban node hilang, hash sudah diketahui, kiriman tidak sampai, nonce dipakai perangkat lain).
+- `npm run test:e2e` (opsional): menyalakan chain uji terpisah di port 8546, deploy + seed, build + preview, lalu menjalankan 35 langkah Playwright untuk semua peran. Runner memulihkan berkas deployment demo dan menghentikan hanya proses uji miliknya. Termasuk pemeriksaan navigasi Admin, panel bukti transaksi, fokus dialog, penerimaan terlambat, dashboard mobile tanpa overflow horizontal, dan pemulihan koneksi: putus sebelum transaksi terkirim, serta jawaban node hilang setelah transaksi masuk blok (PIC, laporan insiden, dan batch baru; jumlah transaksi akun dicek naik tepat satu). Setelah itu `tools/responsif_playwright.py` membuka 19 halaman semua peran di lebar 375, 768, 1024, dan 1440 px (76 pemeriksaan: tanpa scroll horizontal, satu navigasi terlihat, tanpa error console) dan menyimpan screenshot di `tools/shots/responsif/`. Port bisa diganti dengan `E2E_CHAIN_PORT` / `E2E_APP_PORT`, interpreter Python dengan `PYTHON=`. Prasyarat: `pip install playwright && playwright install chromium`.
 
 ## Deploy ke testnet Sepolia (opsional)
 

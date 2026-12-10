@@ -26,6 +26,32 @@ def rpc(method, params=None):
     return json.loads(urllib.request.urlopen(req).read())['result']
 
 
+_AKUN = {}
+
+
+def akun(id_petugas):
+    """Alamat akun petugas demo (dari akun-demo.json yang disajikan aplikasi)."""
+    if not _AKUN:
+        d = json.loads(urllib.request.urlopen(BASE + '/akun-demo.json').read())
+        _AKUN.update({x['id']: x['akun'] for x in d['petugas']})
+        _AKUN[d['admin']['id']] = d['admin']['akun']
+    return _AKUN[id_petugas]
+
+
+def nonce(id_petugas):
+    """Jumlah transaksi akun yang sudah masuk blok: naik tepat 1 = tepat satu pencatatan."""
+    return int(rpc('eth_getTransactionCount', [akun(id_petugas), 'latest']), 16)
+
+
+async def putus_setelah_terkirim(route):
+    """Koneksi putus di saat terburuk: transaksi sampai ke node dan masuk blok, tetapi jawabannya tidak pernah tiba."""
+    if 'eth_sendTransaction' in (route.request.post_data or ''):
+        await route.fetch()
+        await route.abort()
+    else:
+        await route.continue_()
+
+
 def catat(langkah, ok=True, ket=''):
     HASIL.append((langkah, ok, ket))
     print(('LULUS  ' if ok else 'GAGAL  ') + langkah + (f' — {ket}' if ket else ''), flush=True)
@@ -105,9 +131,18 @@ async def sekolah(browser):
     await page.fill('#catatan', 'Tiba setelah batas konsumsi')
     await shot(page, 'sekolah_form_tolak')
     await page.get_by_role('button', name='Tinjau penolakan').click()
-    await konfirmasi_dan_tunggu(page, 'Konfirmasi penolakan', '', 'Penolakan tercatat')
+    await page.get_by_role('heading', name='Tinjau penolakan').wait_for()
+    n0 = nonce('PIC-RI03-021')
+    await page.route('**/rpc', putus_setelah_terkirim)
+    await page.get_by_role('button', name='Konfirmasi penolakan').click()
+    await page.get_by_text('Penolakan belum terkonfirmasi.').wait_for(timeout=15000)
+    await shot(page, 'sekolah_belum_terkonfirmasi')
+    catat('Jawaban node hilang setelah transaksi terkirim: layar tidak mengklaim "belum tercatat"', nonce('PIC-RI03-021') == n0 + 1)
+    await page.unroute('**/rpc')
+    await konfirmasi_dan_tunggu(page, 'Coba lagi', '', 'Penolakan tercatat')
+    await page.get_by_text('tidak dikirim ulang').wait_for()
     await shot(page, 'sekolah_ditolak')
-    catat('Tolak B-0001 setelah batas 4 jam: tercatat')
+    catat('Coba lagi menampilkan bukti transaksi pertama, tanpa transaksi kedua (B-0001)', nonce('PIC-RI03-021') == n0 + 1, f'nonce {n0} → {nonce("PIC-RI03-021")}')
     await page.get_by_role('button', name='Kembali ke Beranda').click()
 
     await page.locator('a.item', has_text='B-0004').click()
@@ -118,6 +153,7 @@ async def sekolah(browser):
     await page.route('**/rpc', lambda route: route.abort())
     await page.get_by_role('button', name='Konfirmasi penerimaan').click()
     await page.get_by_text('Koneksi terputus').wait_for(timeout=15000)
+    await page.get_by_text('Penerimaan belum tercatat.').wait_for()
     await shot(page, 'sekolah_gagal_jaringan')
     catat('Jaringan putus: isian penerimaan tetap ada di layar tinjau')
     await page.unroute('**/rpc')
@@ -159,8 +195,16 @@ async def sekolah(browser):
     await page.select_option('#batch', 'B-0002')
     await page.fill('#ket', '3 siswa kelas 2 mual 30 menit setelah makan')
     await page.get_by_role('button', name='Tinjau laporan').click()
-    await konfirmasi_dan_tunggu(page, 'Kirim laporan', '', 'Laporan insiden tercatat')
-    catat('PIC melaporkan insiden B-0002')
+    n0 = nonce('PIC-RI03-021')
+    await page.route('**/rpc', putus_setelah_terkirim)
+    await page.get_by_role('dialog').get_by_role('button', name='Kirim laporan', exact=True).click()
+    await page.get_by_role('heading', name='Koneksi terputus').wait_for(timeout=15000)
+    hanya_coba = await page.get_by_role('button', name='Kembali', exact=True).count() == 0
+    await page.unroute('**/rpc')
+    await page.get_by_role('button', name='Coba lagi').click()
+    await page.get_by_role('heading', name='Laporan insiden tercatat').wait_for(timeout=20000)
+    await page.get_by_text('tidak dikirim ulang').wait_for()
+    catat('PIC melaporkan insiden B-0002: coba lagi setelah jawaban hilang tidak membuat laporan ganda', hanya_coba and nonce('PIC-RI03-021') == n0 + 1, f'tanpa tombol Kembali: {hanya_coba}')
     await page.get_by_role('button', name='Kembali ke Beranda').click()
     await page.get_by_role('link', name='Profil').click()
     await page.get_by_role('heading', name='Alat demo · jaringan lokal').wait_for()
@@ -179,8 +223,15 @@ async def dapur_kurir(browser):
     await page.fill('#porsi', '110')
     await shot(page, 'dapur_batch_baru')
     await page.get_by_role('button', name='Tinjau batch').click()
-    await konfirmasi_dan_tunggu(page, 'Daftarkan', '', 'Batch B-0007 terdaftar')
-    catat('Dapur mendaftarkan batch baru: B-0007 terdaftar')
+    n0 = nonce('SPPG-CB-007')
+    await page.route('**/rpc', putus_setelah_terkirim)
+    await page.get_by_role('dialog').get_by_role('button', name='Daftarkan', exact=True).click()
+    await page.get_by_role('heading', name='Koneksi terputus').wait_for(timeout=15000)
+    await shot(page, 'dapur_belum_terkonfirmasi')
+    await page.unroute('**/rpc')
+    await page.get_by_role('button', name='Coba lagi').click()
+    await page.get_by_role('heading', name='Batch B-0007 terdaftar').wait_for(timeout=20000)
+    catat('Dapur mendaftarkan batch baru: B-0007 terdaftar, coba lagi tidak membuat batch ganda', nonce('SPPG-CB-007') == n0 + 1, f'nonce {n0} → {nonce("SPPG-CB-007")}')
     await page.get_by_role('button', name='Lihat label QR').click()
     await page.get_by_role('button', name='Catat selesai masak').wait_for()
     await page.locator('.label-qr img').wait_for()
@@ -195,6 +246,7 @@ async def dapur_kurir(browser):
 
     ctx, page = await masuk(browser, 'KUR-MLC-012')
     await page.locator('a.item', has_text='B-0007').wait_for(timeout=15000)
+    catat('Kurir hanya melihat satu batch baru (tidak ada B-0008)', await page.locator('a.item', has_text='B-0008').count() == 0)
     await shot(page, 'kurir_beranda')
     await page.locator('a.item', has_text='B-0007').click()
     await page.get_by_role('button', name='Ambil batch').click()
@@ -202,6 +254,30 @@ async def dapur_kurir(browser):
     await shot(page, 'kurir_konfirmasi')
     await konfirmasi_dan_tunggu(page, 'Konfirmasi ambil', '', 'Batch diambil')
     catat('Kurir mengambil B-0007: serah terima ditandatangani kurir')
+    await ctx.close()
+
+
+async def terlambat(browser):
+    """Penerimaan terlambat: B-0007 tiba setelah batas 4 jam. Penerimaan tetap dicatat, Sajikan terkunci, lalu ditolak."""
+    rpc('evm_increaseTime', [4 * 3600 + 120]); rpc('evm_mine')
+    ctx, page = await masuk(browser, 'PIC-RI03-021')
+    await page.locator('a.item', has_text='B-0007').click()
+    await page.get_by_text('Catat penerimaan dulu, lalu catat penolakan.').wait_for(timeout=15000)
+    await shot(page, 'sekolah_detail_terlambat')
+    await page.get_by_role('button', name='Terima batch').click()
+    await page.get_by_role('button', name='Tinjau penerimaan').click()
+    await konfirmasi_dan_tunggu(page, 'Konfirmasi penerimaan', '', 'Penerimaan tercatat')
+    await page.get_by_role('heading', name='Batas 4 jam sudah lewat').wait_for()
+    await shot(page, 'sekolah_terima_terlambat')
+    catat('Penerimaan terlambat B-0007 tetap tercatat, dengan arahan mencatat penolakan')
+    await page.get_by_role('button', name='Catat penolakan').click()
+    await page.get_by_role('button', name='Catat penolakan').wait_for(timeout=15000)
+    terkunci = await page.get_by_role('button', name='Sajikan', exact=True).is_disabled()
+    await page.get_by_role('button', name='Catat penolakan').click()
+    lewat_terpilih = await page.get_by_role('radio', name='Lewat batas 4 jam').is_checked()
+    await page.get_by_role('button', name='Tinjau penolakan').click()
+    await konfirmasi_dan_tunggu(page, 'Konfirmasi penolakan', '', 'Penolakan tercatat')
+    catat('Setelah diterima terlambat: Sajikan terkunci, alasan lewat batas terpilih, penolakan tercatat', terkunci and lewat_terpilih, f'terkunci {terkunci}, alasan {lewat_terpilih}')
     await ctx.close()
 
 
@@ -227,8 +303,15 @@ async def admin(browser):
     await page.fill('#nama-org', 'SDN Pulo Gebang 06')
     await shot(page, 'admin_organisasi')
     await page.get_by_role('button', name='Tinjau organisasi').click()
-    await konfirmasi_dan_tunggu(page, 'Daftarkan', '', 'Organisasi terdaftar')
-    catat('Admin BGN mendaftarkan organisasi baru (ID 7)')
+    await page.route('**/rpc', lambda route: route.abort())
+    await page.get_by_role('dialog').get_by_role('button', name='Daftarkan', exact=True).click()
+    await page.get_by_role('heading', name='Koneksi terputus').wait_for(timeout=15000)
+    await page.get_by_text('Pencatatan belum tersimpan di blockchain.').wait_for()
+    await page.unroute('**/rpc')
+    await page.get_by_role('button', name='Coba lagi').click()
+    await page.get_by_role('heading', name='Organisasi terdaftar').wait_for(timeout=20000)
+    await page.get_by_text('dengan ID 7').wait_for()
+    catat('Admin BGN mendaftarkan organisasi baru (ID 7) lewat Coba lagi setelah koneksi pulih')
     await page.get_by_role('button', name='Kembali ke daftar').click()
     await page.get_by_role('link', name='Petugas').click()
     await page.locator('table.tabel').wait_for(timeout=15000)
@@ -320,7 +403,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         t0 = time.time()
-        for f in (sekolah, dapur_kurir, puskesmas, admin, publik):
+        for f in (sekolah, dapur_kurir, terlambat, puskesmas, admin, publik):
             try:
                 await f(b)
             except Exception as e:  # noqa: BLE001

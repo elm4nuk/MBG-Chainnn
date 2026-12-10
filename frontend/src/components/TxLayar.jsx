@@ -35,23 +35,30 @@ export default function TxLayar({ tx, teks, onSelesai, labelSelesai = 'Kembali k
       <LayarHasil nada="ok" judul={teks.tercatat} pesan={typeof teks.pesan === 'function' ? teks.pesan(b) : teks.pesan}
         aksi={<button type="button" className="btn primary block" onClick={onSelesai}>{labelSelesai}</button>}>
         <KartuBukti bukti={b} pencatat={profil?.nama} />
+        {tx.dipulihkan && <p className="hasil-catatan" role="status">Pencatatan pertama ternyata sudah masuk, jadi tidak dikirim ulang.</p>}
       </LayarHasil>
     );
   }
 
   const e = tx.error || {};
   if (e.jenis === 'jaringan') {
+    // tx.jejak ada = koneksi putus SETELAH pengiriman dimulai: bisa jadi pencatatan sudah masuk blok. Layar tidak
+    // mengklaim "belum tersimpan" dan tidak menawarkan Kembali (mengisi ulang bisa mencatat dua kali); Coba lagi
+    // memeriksa dulu nasib kiriman tadi.
+    const belumPasti = !!tx.jejak;
     return (
       <>
-        <AppBar judul="Belum tercatat" sub="Koneksi ke jaringan MBG-Chain" />
+        <AppBar judul={belumPasti ? 'Belum terkonfirmasi' : 'Belum tercatat'} sub="Koneksi ke jaringan MBG-Chain" />
         <div className="status-wrap" role="alert">
           <Gambar src={ikonKoneksiPutus} w={72} />
           <h2>Koneksi terputus</h2>
-          <p>Pencatatan belum tersimpan di blockchain. Isianmu tetap ada; coba lagi saat sinyal pulih.</p>
+          <p>{belumPasti
+            ? 'Koneksi putus saat pencatatan dikirim, jadi belum pasti sudah masuk atau belum. Tekan Coba lagi saat sinyal pulih: aplikasi memeriksa dulu, sehingga tidak tercatat dua kali.'
+            : 'Pencatatan belum tersimpan di blockchain. Isianmu tetap ada; coba lagi saat sinyal pulih.'}</p>
         </div>
         <div className="actions aksi-tx">
           <div className="aksi-tombol">
-            <button type="button" className="btn secondary" onClick={onKembali}>Kembali</button>
+            {!belumPasti && <button type="button" className="btn secondary" onClick={onKembali}>Kembali</button>}
             <button type="button" className="btn primary" onClick={onUlang}>Coba lagi</button>
           </div>
         </div>
@@ -65,7 +72,7 @@ export default function TxLayar({ tx, teks, onSelesai, labelSelesai = 'Kembali k
       aksi={aksiDitolak && e.kode === aksiDitolak.kode
         ? <button type="button" className="btn primary block" onClick={aksiDitolak.onClick}>{aksiDitolak.label}</button>
         : <button type="button" className="btn primary block" onClick={onKembali}>Kembali</button>}>
-      <KartuRespons kode={e.kode} waktu={tx.waktuGagal} />
+      {e.jenis === 'ditolak' && <KartuRespons kode={e.kode} waktu={tx.waktuGagal} />}
     </LayarHasil>
   );
 }

@@ -88,18 +88,6 @@ export function jenisGagal(error) {
   return 'ditolak';
 }
 
-/** Event kontrak yang membuktikan tiap alur PIC sudah tercatat. */
-export const EVENT_ALUR = { terima: 'BatchDiterima', sajikan: 'BatchDisajikan', tolak: 'BatchDitolak' };
-
-/** Apakah status batch sudah mencerminkan alur ini (dipakai untuk mencegah transaksi ganda saat "Coba lagi"). */
-export function sudahTercatat(alur, b) {
-  if (!b) return false;
-  if (alur === 'terima') return b.status >= STATUS.Diterima;
-  if (alur === 'sajikan') return b.status === STATUS.Disajikan;
-  if (alur === 'tolak') return b.status === STATUS.Ditolak;
-  return false;
-}
-
 /** Urutan beranda PIC: batch diterima urut tenggat terdekat; peringatan utama = yang sudah lewat batas dulu. */
 export function kelompokBeranda(daftar) {
   const datang = daftar.filter((x) => x.b.status === STATUS.DalamPerjalanan).sort((p, q) => p.k.batas - q.k.batas);

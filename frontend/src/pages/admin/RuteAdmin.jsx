@@ -142,7 +142,7 @@ function Organisasi() {
           <dl className="kv"><dt>Nama</dt><dd>{nama.trim()}</dd><dt>Jenis</dt><dd>{JENIS.find((j) => String(j.kode) === jenis)?.teks}</dd><dt>Waktu</dt><dd>{jam(sekarang())}</dd></dl>
           <div className="row">
             <button type="button" className="btn secondary" onClick={() => setTinjau(false)}>Ubah</button>
-            <button type="button" className="btn primary" onClick={() => { setTinjau(false); jalankan((onStatus) => klien.daftarkanOrganisasi(Number(jenis), nama.trim(), { onStatus })); }}>Daftarkan</button>
+            <button type="button" className="btn primary" onClick={() => { setTinjau(false); jalankan((opsi) => klien.daftarkanOrganisasi(Number(jenis), nama.trim(), opsi)); }}>Daftarkan</button>
           </div>
         </Overlay>
       )}
@@ -275,7 +275,7 @@ function Petugas() {
           <dl className="kv"><dt>Nama</dt><dd>{nama.trim()}</dd><dt>Organisasi</dt><dd>{namaOrg(Number(org))}</dd><dt>Akun</dt><dd className="mono">{akun.trim()}</dd></dl>
           <div className="row">
             <button type="button" className="btn secondary" onClick={() => setTanya(null)}>Ubah</button>
-            <button type="button" className="btn primary" onClick={() => jalankan((onStatus) => klien.daftarkanPetugas(akun.trim(), Number(org), nama.trim(), { onStatus }))}>Daftarkan</button>
+            <button type="button" className="btn primary" onClick={() => jalankan((opsi) => klien.daftarkanPetugas(akun.trim(), Number(org), nama.trim(), opsi))}>Daftarkan</button>
           </div>
         </Overlay>
       )}
@@ -285,7 +285,7 @@ function Petugas() {
           <p className="warn-line" style={{ fontSize: 14 }}>Petugas tidak dapat lagi mencatat transaksi. Riwayat yang sudah tercatat tetap ada.</p>
           <div className="row">
             <button type="button" className="btn secondary" onClick={() => setTanya(null)}>Batal</button>
-            <button type="button" className="btn primary" style={{ background: 'var(--bad)' }} onClick={() => jalankan((onStatus) => klien.nonaktifkanPetugas(tanya.p.akun, { onStatus }))}>Nonaktifkan</button>
+            <button type="button" className="btn primary" style={{ background: 'var(--bad)' }} onClick={() => jalankan((opsi) => klien.nonaktifkanPetugas(tanya.p.akun, opsi))}>Nonaktifkan</button>
           </div>
         </Overlay>
       )}

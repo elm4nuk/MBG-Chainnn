@@ -1,0 +1,14 @@
+LULUS  Blockchain demo siap di browser (deploy + seed) — 1.9 detik
+LULUS  Desktop: sidebar tampil & peringatan B-0001/B-0002 — sidebar True, 2 banner
+LULUS  Sajikan B-0002 (118 porsi) tercatat di blockchain browser
+LULUS  B-0001 kedaluwarsa: Sajikan nonaktif, penolakan tercatat
+LULUS  Alat demo +1 jam bekerja di chain browser
+LULUS  Verifikasi publik B-0002: bukti transaksi + pelaku — 5 event, pelaku tampil 2x
+LULUS  Kode batch tidak ada: "Batch tidak ditemukan"
+LULUS  Pantau pengawas: panel detail bukti tanpa menggeser halaman — scroll [0, 0], fokus Tutup detail
+LULUS  Muat ulang mengembalikan data demo ke awal
+LULUS  Admin BGN: organisasi & pantau batch
+LULUS  HP: menu bawah, tanpa sidebar, tanpa scroll horizontal — lebar 375px
+LULUS  Tidak ada error di console browser
+
+12/12 pemeriksaan lulus · http://127.0.0.1:8098/MBG-Chainnn/ · screenshot: /Users/nargheess/Downloads/MBG-Chainnn miaww/mbg-chain-migrasi/tools/shots/pages

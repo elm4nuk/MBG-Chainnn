@@ -296,48 +296,164 @@ describe('MBGChain', function () {
       assert.ok(daftar.some((x) => x.id === id));
     });
 
-    it('mengirim transaksi dengan tahap memeriksa → menunggu → tercatat', async function () {
+    it('mengirim transaksi dengan tahap memeriksa → disiapkan → menunggu → tercatat', async function () {
       const id = await batchDiSekolah();
       const tahap = [];
       const bukti = await klien.catatPenyajian(id, 118, { onStatus: (t) => tahap.push(t) });
-      assert.deepEqual(tahap, ['memeriksa', 'menunggu', 'tercatat']);
+      assert.deepEqual(tahap, ['memeriksa', 'disiapkan', 'menunggu', 'tercatat']);
       assert.match(bukti.txHash, /^0x[0-9a-f]{64}$/);
       assert.equal(bukti.event.BatchDisajikan.porsiDisajikan, 118);
     });
 
-    it('retry aman: bukti transaksi yang sudah tercatat bisa dibaca ulang tanpa mengirim transaksi kedua', async function () {
-      const id = await batchBaru(120);
-      await tx(A.dapur, 'catatSelesaiMasak', id);
-      await tx(A.kurir, 'ambilBatch', id);
-      assert.equal(await klien.buktiTercatat(id, 'BatchDiterima'), null, 'belum ada penerimaan');
-      const bukti = await klien.terimaBatch(id, 118);
-      assert.equal(getAddress(bukti.dari), getAddress(A.pic));
-      assert.equal(bukti.fungsi, 'terimaBatch');
-      // koneksi putus setelah transaksi masuk blok: aplikasi membaca bukti dari event, bukan mengirim ulang
-      const pulih = await klien.buktiTercatat(`B-${String(id).padStart(4, '0')}`, 'BatchDiterima');
-      assert.deepEqual([pulih.txHash, pulih.blok, pulih.waktu, pulih.gas], [bukti.txHash, bukti.blok, bukti.waktu, bukti.gas]);
-      assert.equal(getAddress(pulih.dari), getAddress(A.pic));
-      assert.equal(pulih.event.BatchDiterima.porsiDiterima, 118);
-      // kalau tetap dikirim ulang, kontrak menolak karena status sudah Diterima (tidak ada catatan ganda)
-      await assert.rejects(klien.terimaBatch(id, 118), (e) => e.jenis === 'ditolak' && e.kode === 'StatusTidakSesuai');
-      assert.equal((await klien.batch(id)).porsiDiterima, 118);
+    describe('Coba lagi setelah koneksi putus tidak mencatat dua kali', function () {
+      /** Kirim sekali sambil merekam jejak kiriman yang dilaporkan klien sebelum transaksi dikirim. */
+      async function kirimDenganJejak(aksi) {
+        let jejak;
+        const bukti = await aksi({ onStatus: (tahap, data) => { if (tahap === 'disiapkan') jejak = data; } });
+        return { bukti, jejak };
+      }
+      const jumlahBatch = async () => Number(await baca('jumlahBatch'));
+      const nonce = (akun) => publik.getTransactionCount({ address: akun });
+
+      it('melaporkan jejak kiriman (nonce akun dan blok) sebelum transaksi dikirim', async function () {
+        await klien.masuk(A.dapur);
+        const sebelum = await nonce(A.dapur);
+        const tahap = [];
+        const bukti = await klien.daftarkanBatch(ORG.sekolah, MENU, 100, { onStatus: (t, d) => tahap.push([t, d]) });
+        assert.deepEqual(tahap.map(([t]) => t), ['memeriksa', 'disiapkan', 'menunggu', 'tercatat']);
+        assert.equal(tahap[1][1].nonce, sebelum);
+        assert.ok(tahap[1][1].blokAwal < bukti.blok);
+        assert.equal(bukti.dipulihkan, undefined);
+      });
+
+      it('jawaban node hilang setelah transaksi masuk blok: bukti lama dikembalikan, batch tidak terdaftar ganda', async function () {
+        await klien.masuk(A.dapur);
+        const awal = await jumlahBatch();
+        const { bukti, jejak } = await kirimDenganJejak((opsi) => klien.daftarkanBatch(ORG.sekolah, MENU, 100, opsi));
+        assert.equal(await jumlahBatch(), awal + 1);
+        // Aplikasi tidak pernah menerima hash (jawaban eth_sendTransaction hilang), jadi hanya punya nonce + blok.
+        const tahap = [];
+        const ulang = await klien.daftarkanBatch(ORG.sekolah, MENU, 100, { lanjutan: jejak, onStatus: (t) => tahap.push(t) });
+        assert.deepEqual(tahap, ['memeriksa', 'tercatat']);
+        assert.equal(ulang.dipulihkan, true);
+        assert.deepEqual([ulang.txHash, ulang.blok, ulang.waktu, ulang.gas], [bukti.txHash, bukti.blok, bukti.waktu, bukti.gas]);
+        assert.equal(ulang.event.BatchDidaftarkan.id, bukti.event.BatchDidaftarkan.id);
+        assert.equal(await jumlahBatch(), awal + 1, 'tidak ada batch kedua');
+        assert.equal(await nonce(A.dapur), jejak.nonce + 1, 'tidak ada transaksi kedua');
+      });
+
+      it('koneksi putus saat menunggu konfirmasi: hash yang sudah diketahui dipakai untuk membaca bukti', async function () {
+        await klien.masuk(A.pic);
+        const id = await batchBaru(120);
+        await tx(A.dapur, 'catatSelesaiMasak', id);
+        await tx(A.kurir, 'ambilBatch', id);
+        const { bukti, jejak } = await kirimDenganJejak((opsi) => klien.terimaBatch(id, 118, opsi));
+        const ulang = await klien.terimaBatch(id, 118, { lanjutan: { ...jejak, txHash: bukti.txHash } });
+        assert.equal(ulang.dipulihkan, true);
+        assert.equal(ulang.txHash, bukti.txHash);
+        assert.equal(ulang.event.BatchDiterima.porsiDiterima, 118);
+        assert.equal(getAddress(ulang.dari), getAddress(A.pic));
+        assert.equal(await nonce(A.pic), jejak.nonce + 1);
+      });
+
+      it('kiriman lama tidak pernah sampai: transaksi dikirim dengan nonce yang sama, tepat satu kali', async function () {
+        await klien.masuk(A.pic);
+        const id = await batchDiSekolah(120);
+        const jejak = { nonce: await nonce(A.pic), blokAwal: Number(await publik.getBlockNumber()) };
+        const tahap = [];
+        const bukti = await klien.laporkanInsiden(id, 'Dua siswa mual', { lanjutan: jejak, onStatus: (t) => tahap.push(t) });
+        assert.deepEqual(tahap, ['memeriksa', 'menunggu', 'tercatat'], 'jejak lama dipakai, tidak dibuat jejak baru');
+        assert.equal(bukti.dipulihkan, undefined);
+        assert.equal(await nonce(A.pic), jejak.nonce + 1);
+        assert.equal((await klien.batch(id)).jumlahInsiden, 1);
+        // mengulang sekali lagi dengan jejak yang sama tetap menghasilkan satu laporan
+        const ulang = await klien.laporkanInsiden(id, 'Dua siswa mual', { lanjutan: jejak });
+        assert.equal(ulang.txHash, bukti.txHash);
+        assert.equal((await klien.batch(id)).jumlahInsiden, 1);
+      });
+
+      it('nonce jejak dipakai transaksi lain (akun dipakai di perangkat lain): kiriman baru tetap tercatat sekali', async function () {
+        await klien.masuk(A.dapur);
+        const awal = await jumlahBatch();
+        const jejak = { nonce: await nonce(A.dapur), blokAwal: Number(await publik.getBlockNumber()) };
+        await tx(A.dapur, 'daftarkanBatch', ORG.sekolah, 'Menu dari perangkat lain', 50); // memakai nonce itu
+        const bukti = await klien.daftarkanBatch(ORG.sekolah, MENU, 100, { lanjutan: jejak });
+        assert.equal(bukti.dipulihkan, undefined, 'bukan bukti transaksi perangkat lain');
+        assert.equal(bukti.event.BatchDidaftarkan.porsi, 100);
+        assert.equal(await jumlahBatch(), awal + 2);
+      });
+
+      it('node menolak nonce saat dikirim (berbarengan dengan perangkat lain): diperiksa ulang, lalu tercatat sekali', async function () {
+        await klien.masuk(A.dapur);
+        const awal = await jumlahBatch();
+        const jejak = { nonce: await nonce(A.dapur), blokAwal: Number(await publik.getBlockNumber()) };
+        await tx(A.dapur, 'daftarkanBatch', ORG.sekolah, 'Menu dari perangkat lain', 50);
+        // Pemeriksaan pertama terjadi sesaat sebelum transaksi perangkat lain masuk blok, jadi belum melihatnya.
+        const asli = klien._periksaKiriman.bind(klien);
+        let panggilan = 0;
+        klien._periksaKiriman = (...a) => { panggilan += 1; return panggilan === 1 ? Promise.resolve({}) : asli(...a); };
+        let bukti;
+        try { bukti = await klien.daftarkanBatch(ORG.sekolah, MENU, 100, { lanjutan: jejak }); } finally { delete klien._periksaKiriman; }
+        assert.equal(panggilan, 2, 'penolakan nonce dari node memicu pemeriksaan ulang');
+        assert.equal(bukti.event.BatchDidaftarkan.porsi, 100);
+        assert.equal(await jumlahBatch(), awal + 2);
+      });
+
+      it('gagal jaringan saat mengirim tidak dianggap galat nonce: dilaporkan sebagai gagal jaringan dengan jejaknya', async function () {
+        await klien.masuk(A.dapur);
+        const awal = await jumlahBatch();
+        const asli = klien.dompet.writeContract;
+        const tahap = [];
+        klien.dompet.writeContract = async () => { throw new TypeError('fetch failed: {"method":"eth_sendTransaction","params":[{"nonce":"0x1"}]}'); };
+        try {
+          await assert.rejects(
+            klien.daftarkanBatch(ORG.sekolah, MENU, 100, { onStatus: (t, d) => tahap.push([t, d]) }),
+            (e) => e.jenis === 'jaringan',
+          );
+        } finally { klien.dompet.writeContract = asli; }
+        assert.deepEqual(tahap.map(([t]) => t), ['memeriksa', 'disiapkan', 'gagal']);
+        assert.equal(await jumlahBatch(), awal);
+        // setelah koneksi pulih, jejak yang sama dipakai untuk mengirim: tepat satu batch
+        const bukti = await klien.daftarkanBatch(ORG.sekolah, MENU, 100, { lanjutan: tahap[1][1] });
+        assert.equal(bukti.dipulihkan, undefined);
+        assert.equal(await jumlahBatch(), awal + 1);
+      });
+
+      it('jejak yang sama dengan isi panggilan berbeda tidak dianggap bukti kiriman ini', async function () {
+        await klien.masuk(A.pic);
+        const id = await batchDiSekolah(120);
+        const { jejak } = await kirimDenganJejak((opsi) => klien.catatPenyajian(id, 120, opsi));
+        // nonce itu memang terpakai, tetapi oleh penyajian 120 porsi; panggilan 119 porsi harus diperiksa kontrak sendiri
+        await assert.rejects(klien.catatPenyajian(id, 119, { lanjutan: jejak }), (e) => e.jenis === 'ditolak' && e.kode === 'StatusTidakSesuai');
+        assert.equal((await klien.batch(id)).porsiSelesai, 120);
+      });
+
+      it('mengirim ulang tanpa jejak ditolak kontrak untuk tahap yang dijaga status', async function () {
+        await klien.masuk(A.pic);
+        const id = await batchBaru(120);
+        await tx(A.dapur, 'catatSelesaiMasak', id);
+        await tx(A.kurir, 'ambilBatch', id);
+        await klien.terimaBatch(id, 118);
+        await assert.rejects(klien.terimaBatch(id, 118), (e) => e.jenis === 'ditolak' && e.kode === 'StatusTidakSesuai');
+        assert.equal((await klien.batch(id)).porsiDiterima, 118);
+      });
+
+      after(async function () { await klien.masuk(A.pic); });
     });
 
     it('penyajian yang lewat batas saat konfirmasi tidak mengubah status, lalu penolakan "lewat batas" diterima', async function () {
       const id = await batchDiSekolah(120);
+      const { batasKonsumsi } = await klien.batch(id);
       await majukan(241); // batas terlewat setelah form dibuka
       await assert.rejects(klien.catatPenyajian(id, 120), (e) => {
+        assert.equal(e.jenis, 'ditolak');
         assert.equal(e.kode, 'BatasWaktuTerlewati');
-        assert.equal(e.detail.batasKonsumsi, (klienBatas.get(id)));
+        assert.equal(e.detail.batasKonsumsi, batasKonsumsi, 'batas dari error kontrak sama dengan batas batch');
         return true;
-      }).catch(async () => {
-        // detail.batasKonsumsi harus sama dengan batas di kontrak
-        const b = await klien.batch(id);
-        await assert.rejects(klien.catatPenyajian(id, 120), (e) => e.kode === 'BatasWaktuTerlewati' && e.detail.batasKonsumsi === b.batasKonsumsi);
       });
       const sesudah = await klien.batch(id);
       assert.equal(sesudah.statusTeks, 'Diterima');
-      assert.equal(await klien.buktiTercatat(id, 'BatchDisajikan'), null);
+      assert.equal((await klien.jejakAudit(id)).some((e) => e.event === 'BatchDisajikan'), false);
       const bukti = await klien.tolakBatch(id, ALASAN.LewatBatasWaktu, 120, 'lewat saat konfirmasi');
       assert.equal(bukti.event.BatchDitolak.porsiDitolak, 120);
       assert.equal((await klien.batch(id)).statusTeks, 'Ditolak');

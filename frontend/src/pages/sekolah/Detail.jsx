@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMuat, useSesi, useTx } from '../../lib/sesi.jsx';
 import { pendek } from '../../lib/format.js';
-import { EVENT_ALUR, alasanAwal, jenisGagal, periksaPorsi, periksaSajikan, periksaTolak, sudahTercatat, tindakanPic } from '../../lib/aturan.js';
+import { alasanAwal, jenisGagal, periksaPorsi, periksaSajikan, periksaTolak, tindakanPic } from '../../lib/aturan.js';
 import { AppBar, BilahAksi, Halaman, Hero, Ikon, InfoBatch, Kosong, Pesan, Riwayat, Skeleton, TataDetail, useKelayakan } from '../../components/ui.jsx';
 import { BuktiBatch } from '../../components/Bukti.jsx';
 import { SheetSajikan, SheetTerima, SheetTolak } from './FormAlur.jsx';
@@ -95,20 +95,9 @@ export default function DetailSekolah() {
 
   // ---------------------------------------------------------------- transaksi
   function konfirmasi() {
-    if (alur === 'terima') jalankan((onStatus) => klien.terimaBatch(b.id, n, { onStatus }));
-    if (alur === 'sajikan') jalankan((onStatus) => klien.catatPenyajian(b.id, n, { onStatus }));
-    if (alur === 'tolak') jalankan((onStatus) => klien.tolakBatch(b.id, alasan, n, catatan.trim(), { onStatus }));
-  }
-
-  // "Coba lagi" setelah koneksi putus: bila transaksi pertama ternyata sudah tercatat atas akun ini, tampilkan
-  // buktinya dan jangan kirim transaksi kedua.
-  function cobaLagi() {
-    ulangi(async () => {
-      const terbaru = await klien.batch(b.id);
-      if (!sudahTercatat(alur, terbaru)) return null;
-      const bukti = await klien.buktiTercatat(b.id, EVENT_ALUR[alur]);
-      return bukti && bukti.dari.toLowerCase() === profil.akun.toLowerCase() ? bukti : null;
-    });
+    if (alur === 'terima') jalankan((opsi) => klien.terimaBatch(b.id, n, opsi));
+    if (alur === 'sajikan') jalankan((opsi) => klien.catatPenyajian(b.id, n, opsi));
+    if (alur === 'tolak') jalankan((opsi) => klien.tolakBatch(b.id, alasan, n, catatan.trim(), opsi));
   }
 
   async function keBatch() {
@@ -135,7 +124,7 @@ export default function DetailSekolah() {
   if (tinjau) {
     return (
       <Tinjau alur={alur} b={b} k={k} n={n} alasan={alasan} catatan={catatan.trim()} pencatat={pencatat} tx={tx}
-        onKonfirmasi={konfirmasi} onCoba={cobaLagi} onUbah={ubahIsian} />
+        onKonfirmasi={konfirmasi} onCoba={ulangi} onUbah={ubahIsian} />
     );
   }
 

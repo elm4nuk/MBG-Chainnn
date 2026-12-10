@@ -5,9 +5,9 @@ import { AppBar, BilahAksi, Gambar, Halaman, Pesan } from '../../components/ui.j
 import { ikonKoneksiPutus, ikonPerisai, ikonTinjauSajikan, ikonTinjauSajikanToska, ikonTinjauTerima, ikonTinjauTolak } from '../../components/aset.js';
 
 const TEKS = {
-  terima: { judul: 'Tinjau penerimaan', kata: 'penerimaan', label: 'Porsi diterima', konfirmasi: 'Konfirmasi penerimaan', proses: 'Mencatat penerimaan…', ubah: 'Ubah jumlah', belum: 'Penerimaan belum tercatat.' },
-  sajikan: { judul: 'Tinjau penyajian', kata: 'penyajian', label: 'Porsi disajikan', konfirmasi: 'Konfirmasi penyajian', proses: 'Mencatat penyajian…', ubah: 'Ubah jumlah', belum: 'Penyajian belum tercatat.' },
-  tolak: { judul: 'Tinjau penolakan', kata: 'penolakan', label: 'Porsi ditolak', konfirmasi: 'Konfirmasi penolakan', proses: 'Mencatat penolakan…', ubah: 'Ubah alasan', belum: 'Penolakan belum tercatat.' },
+  terima: { judul: 'Tinjau penerimaan', kata: 'penerimaan', label: 'Porsi diterima', konfirmasi: 'Konfirmasi penerimaan', proses: 'Mencatat penerimaan…', ubah: 'Ubah jumlah', belum: 'Penerimaan belum tercatat.', belumPasti: 'Penerimaan belum terkonfirmasi.' },
+  sajikan: { judul: 'Tinjau penyajian', kata: 'penyajian', label: 'Porsi disajikan', konfirmasi: 'Konfirmasi penyajian', proses: 'Mencatat penyajian…', ubah: 'Ubah jumlah', belum: 'Penyajian belum tercatat.', belumPasti: 'Penyajian belum terkonfirmasi.' },
+  tolak: { judul: 'Tinjau penolakan', kata: 'penolakan', label: 'Porsi ditolak', konfirmasi: 'Konfirmasi penolakan', proses: 'Mencatat penolakan…', ubah: 'Ubah alasan', belum: 'Penolakan belum tercatat.', belumPasti: 'Penolakan belum terkonfirmasi.' },
 };
 const IKON = { terima: ikonTinjauTerima, sajikan: ikonTinjauSajikan, tolak: ikonTinjauTolak };
 
@@ -28,7 +28,9 @@ export default function Tinjau({ alur, b, k, n, alasan, catatan, pencatat, tx, o
         {putus && (
           <div className="banner bad statis" role="alert">
             <Gambar src={ikonKoneksiPutus} w={36} />
-            <span className="grow"><b>Koneksi terputus</b><span>{t.belum} Isianmu tetap tersimpan, coba lagi saat sinyal pulih.</span></span>
+            <span className="grow"><b>Koneksi terputus</b><span>{tx.jejak
+              ? `${t.belumPasti} Coba lagi saat sinyal pulih: aplikasi memeriksa dulu, jadi tidak tercatat dua kali.`
+              : `${t.belum} Isianmu tetap tersimpan, coba lagi saat sinyal pulih.`}</span></span>
           </div>
         )}
         <section className="card ringkas" aria-label={`Ringkasan ${t.kata}`}>

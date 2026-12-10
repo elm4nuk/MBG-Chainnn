@@ -25,7 +25,7 @@ def catat(langkah, ok=True, ket=''):
 async def siap(page, rute='masuk'):
     t0 = time.time()
     await page.goto(f'{BASE}#/{rute}')
-    await page.get_by_role('heading', name='Masuk petugas').wait_for(timeout=120000) if rute == 'masuk' else None
+    await page.get_by_role('heading', name='Masuk sebagai petugas').wait_for(timeout=120000) if rute == 'masuk' else None
     return time.time() - t0
 
 
@@ -37,7 +37,8 @@ async def masuk(page, idp):
 
 
 async def konfirmasi(page, tombol, judul):
-    await page.locator('[role=dialog]').get_by_role('button', name=tombol, exact=True).click()
+    """Alur PIC sekolah: tombol konfirmasi ada di halaman Tinjau, hasil baru tampil setelah receipt."""
+    await page.get_by_role('button', name=tombol, exact=True).click()
     await page.get_by_role('heading', name=judul).wait_for(timeout=30000)
 
 
@@ -62,7 +63,7 @@ async def main():
         catat('Blockchain demo siap di browser (deploy + seed)', demo == 1, f'{detik:.1f} detik')
         await page.screenshot(path=str(OUT / 'masuk_desktop.png'))
         await masuk(page, 'PIC-RI03-021')
-        await page.get_by_role('heading', name='Batch diterima').wait_for(timeout=20000)
+        await page.get_by_role('heading', name='Sudah diterima · 3').wait_for(timeout=20000)
         sidebar = await page.locator('.sidebar').is_visible()
         banner = await page.locator('a.banner').count()
         catat('Desktop: sidebar tampil & peringatan B-0001/B-0002', sidebar and banner == 2, f'sidebar {sidebar}, {banner} banner')
@@ -71,19 +72,27 @@ async def main():
         await page.locator('a.item', has_text='B-0002').click()
         await page.get_by_role('button', name='Sajikan', exact=True).click()
         await page.fill('#porsi', '118')
+        for cek in await page.get_by_role('checkbox').all():
+            await cek.check()
         await page.get_by_role('button', name='Tinjau penyajian').click()
-        await konfirmasi(page, 'Konfirmasi', 'Penyajian tercatat')
-        await page.get_by_role('button', name='Lihat detail pencatatan').click()
-        blok = await page.get_by_text('Blok').count()
-        catat('Sajikan B-0002 (118 porsi) tercatat di blockchain browser', blok > 0)
+        await page.get_by_role('heading', name='Tinjau penyajian').wait_for(timeout=15000)
+        await konfirmasi(page, 'Konfirmasi penyajian', 'Batch disajikan')
+        await page.get_by_role('heading', name='Bukti transaksi').wait_for(timeout=15000)
+        bukti = page.get_by_role('region', name='Bukti transaksi')
+        blok = await bukti.get_by_text('Nomor blok').count()
+        event = await bukti.get_by_text('BatchDisajikan').count()
+        catat('Sajikan B-0002 (118 porsi) tercatat di blockchain browser: bukti dari receipt', blok == 1 and event == 1, f'blok {blok}, event {event}')
+        await page.screenshot(path=str(OUT / 'sekolah_disajikan_desktop.png'))
         await page.get_by_role('button', name='Kembali ke Beranda').click()
 
         await page.locator('a.item', has_text='B-0001').click()
+        await page.get_by_role('button', name='Catat penolakan').wait_for(timeout=15000)
         nonaktif = await page.get_by_role('button', name='Sajikan', exact=True).is_disabled()
-        await page.get_by_role('button', name='Tolak batch').click()
+        await page.get_by_role('button', name='Catat penolakan').click()
         await page.get_by_role('button', name='Tinjau penolakan').click()
-        await konfirmasi(page, 'Konfirmasi tolak', 'Batch ditolak')
-        catat('B-0001 kedaluwarsa: Sajikan nonaktif, penolakan tercatat', nonaktif)
+        await page.get_by_role('heading', name='Tinjau penolakan').wait_for(timeout=15000)
+        await konfirmasi(page, 'Konfirmasi penolakan', 'Penolakan tercatat')
+        catat('B-0001 lewat batas: Sajikan nonaktif, penolakan tercatat', nonaktif)
         await page.get_by_role('button', name='Kembali ke Beranda').click()
 
         await page.locator('.sidebar').get_by_role('link', name='Profil').click()
@@ -95,7 +104,8 @@ async def main():
         await page.get_by_role('heading', name='Bukti di blockchain').wait_for(timeout=20000)
         n = await page.locator('.bukti li').count()
         oleh = await page.locator('.bukti').get_by_text('Oleh Sinta').count()
-        catat('Verifikasi publik B-0002: bukti transaksi + pelaku', n >= 5 and oleh >= 1, f'{n} event, pelaku tampil {oleh}x')
+        disajikan = await page.get_by_text('Batch ini disajikan pukul').count()
+        catat('Verifikasi publik B-0002: bukti transaksi + pelaku + status disajikan', n >= 5 and oleh >= 1 and disajikan == 1, f'{n} event, pelaku tampil {oleh}x')
         await page.screenshot(path=str(OUT / 'verifikasi_desktop.png'), full_page=True)
         await page.goto(f'{BASE}#/verifikasi/B-0999')
         await page.get_by_text('Batch tidak ditemukan').wait_for(timeout=15000)
@@ -116,8 +126,9 @@ async def main():
         await page.goto(f'{BASE}#/verifikasi/B-0002')
         await page.reload()
         await page.get_by_role('heading', name='Bukti di blockchain').wait_for(timeout=120000)
-        ulang = await page.get_by_text('118 porsi disajikan').count()
-        catat('Muat ulang mengembalikan data demo ke awal', ulang == 0)
+        proses = await page.get_by_text('Batch ini masih dalam proses').count()
+        ulang = await page.get_by_text('Batch ini disajikan pukul').count()
+        catat('Muat ulang mengembalikan data demo ke awal', proses == 1 and ulang == 0)
         await ctx.close()
 
         # --- Admin di desktop
@@ -138,7 +149,7 @@ async def main():
         await siap(page)
         await page.screenshot(path=str(OUT / 'masuk_hp.png'))
         await masuk(page, 'PIC-RI03-021')
-        await page.get_by_role('heading', name='Batch diterima').wait_for(timeout=20000)
+        await page.get_by_role('heading', name='Sudah diterima · 3').wait_for(timeout=20000)
         lebar = await page.evaluate('document.documentElement.scrollWidth')
         tab = await page.locator('nav.tabs').is_visible()
         side = await page.locator('.sidebar').is_visible()

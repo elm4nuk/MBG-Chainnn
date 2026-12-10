@@ -26,10 +26,7 @@ export default function DetailKurir() {
           teks={{ menunggu: 'Mencatat pengambilan…', tercatat: 'Batch diambil', ditolak: 'Pengambilan ditolak sistem',
             pesan: (x) => `Batch ${b.kode} tercatat diambil pukul ${jam(x.waktu)}. Antar ke ${b.sekolah}.` }}
           onSelesai={() => nav('/kurir')} onKembali={() => { tutup(); reload(); }}
-          onUlang={() => ulangi(async () => {
-            const bukti = (await klien.batch(b.id)).status >= 2 ? await klien.buktiTercatat(b.id, 'BatchDiambil') : null;
-            return bukti && bukti.dari.toLowerCase() === profil.akun.toLowerCase() ? bukti : null;
-          })} />
+          onUlang={ulangi} />
       </Halaman>
     );
   }
@@ -74,7 +71,7 @@ export default function DetailKurir() {
           <p className="warn-line">Mulai saat ini batch menjadi tanggung jawab Anda sampai diterima sekolah.</p>
           <div className="row">
             <button type="button" className="btn secondary" onClick={() => setTanya(false)}>Batal</button>
-            <button type="button" className="btn primary" onClick={() => { setTanya(false); jalankan((onStatus) => klien.ambilBatch(b.id, { onStatus })); }}>Konfirmasi ambil</button>
+            <button type="button" className="btn primary" onClick={() => { setTanya(false); jalankan((opsi) => klien.ambilBatch(b.id, opsi)); }}>Konfirmasi ambil</button>
           </div>
         </Overlay>
       )}

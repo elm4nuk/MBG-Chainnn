@@ -95,7 +95,7 @@ export async function isiDataDemo(provider, alamat, abi) {
   // 4. Akun demo untuk layar Masuk di front-end.
   const namaOrg = Object.fromEntries(ORGANISASI.map(([k, , n]) => [k, n]));
   const akunDemo = {
-    catatan: 'Akun demo jaringan lokal (Ganache, mnemonic deterministik). Jangan dipakai di jaringan publik.',
+    catatan: 'Akun demo jaringan lokal (akun node deterministik). Jangan dipakai di jaringan publik.',
     admin: { id: 'ADM-BGN-001', akun: admin, nama: 'Admin BGN' },
     petugas: PETUGAS.map((p) => ({ id: p.id, akun: p.akun, nama: p.nama, organisasiId: org[p.org], organisasi: namaOrg[p.org] })),
   };

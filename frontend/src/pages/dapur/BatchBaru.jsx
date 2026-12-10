@@ -89,7 +89,7 @@ export default function BatchBaru() {
           <p className="warn-line">Data batch tercatat permanen di blockchain.</p>
           <div className="row">
             <button type="button" className="btn secondary" onClick={() => setTinjau(false)}>Ubah</button>
-            <button type="button" className="btn primary" onClick={() => { setTinjau(false); jalankan((onStatus) => klien.daftarkanBatch(tujuan.id, menu.trim(), parseInt(porsi, 10), { onStatus })); }}>Daftarkan</button>
+            <button type="button" className="btn primary" onClick={() => { setTinjau(false); jalankan((opsi) => klien.daftarkanBatch(tujuan.id, menu.trim(), parseInt(porsi, 10), opsi)); }}>Daftarkan</button>
           </div>
         </Overlay>
       )}
