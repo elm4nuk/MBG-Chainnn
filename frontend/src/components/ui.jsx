@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useSesi } from '../lib/sesi.jsx';
-import { KELAYAKAN, NADA_KELAYAKAN, durasi, durasiBesar, jam, kelayakan, namaDepan, sapaan, sebutanPeran, statusBatch, tanggal } from '../lib/format.js';
+import { KELAYAKAN, NADA_KELAYAKAN, durasi, durasiBesar, jam, kelayakan, namaDepan, sapaan, sebutanPeran, statusBatch, tanggal, teksBatas } from '../lib/format.js';
 import {
   badgeAman, badgeDisajikan, badgeDitolak, badgeLewat, badgeMendekati, badgePerjalanan, kembaliGelap, kembaliTerang,
   penandaAktif, penandaAktifMerah, penandaSelesai, stepperTambah52Nonaktif, stepperTambah56,
@@ -151,7 +151,7 @@ export function ChipBatch({ b, k }) {
   return <ChipKelayakan kode={k.kode} />;
 }
 
-/** Hero waktu: sisa waktu sampai batas konsumsi (atau hasil akhir batch), dengan garis kemajuan 4 jam. */
+/** Hero waktu: sisa waktu sampai batas konsumsi (atau hasil akhir batch), dengan garis kemajuan sampai batas konsumsi. */
 export function Hero({ b, k }) {
   if (b.status === 4 || b.status === 5) {
     const ok = b.status === 4;
@@ -169,7 +169,7 @@ export function Hero({ b, k }) {
       <section className="hero netral">
         <div className="hero-badge"><ChipStatus b={b} /></div>
         <p className="big teks"><span>Belum dimasak</span></p>
-        <p className="hero-ket">Hitungan batas 4 jam dimulai saat dapur mencatat selesai masak.</p>
+        <p className="hero-ket">Hitungan batas {teksBatas()} dimulai saat dapur mencatat selesai masak.</p>
       </section>
     );
   }
@@ -182,7 +182,7 @@ export function Hero({ b, k }) {
       <p className="big"><span>{d.besar}</span> <small>{d.satuan}</small></p>
       <p className="hero-ket">{lewat
         ? `Batas konsumsi ${jam(k.batas)} sudah lewat. Jangan sajikan makanan ini ke siswa.`
-        : `Batas konsumsi ${jam(k.batas)} · 4 jam sejak selesai masak ${jam(b.waktuMasak)}`}</p>
+        : `Batas konsumsi ${jam(k.batas)} · ${teksBatas()} sejak selesai masak ${jam(b.waktuMasak)}`}</p>
       <div className="meter" aria-hidden="true"><i style={{ width: `${k.persen}%` }} /></div>
       <div className="meter-lbl"><span>{jam(b.waktuMasak)} selesai masak</span><span>{jam(k.batas)} batas</span></div>
     </section>
@@ -217,7 +217,7 @@ export function Riwayat({ b, k, pic }) {
   const lewat = k?.kode === 3;
   const ketSelesai = (r) => {
     if (r.tahap === 'Didaftarkan') return r.oleh;
-    if (r.tahap === 'Selesai masak') return `${r.oleh} · hitungan 4 jam dimulai`;
+    if (r.tahap === 'Selesai masak') return `${r.oleh} · hitungan ${teksBatas()} dimulai`;
     if (r.tahap === 'Ditolak') return `${r.oleh} · ${r.porsi} porsi · ${b.alasanTolak}`;
     return `${r.oleh}${r.porsi ? ` · ${r.porsi} porsi` : ''}`;
   };

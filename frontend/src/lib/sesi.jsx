@@ -1,6 +1,7 @@
 // Sesi aplikasi: koneksi ke smart contract (viem lewat client/mbgchain.js), akun yang login, dan jam chain.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { MBGChainClient } from '@client';
+import { aturWaktu } from './format.js';
 import { siapkanChainBrowser } from '@mode-chain'; // null kecuali build GitHub Pages (mode demo browser)
 
 const Ctx = createContext(null);
@@ -54,6 +55,7 @@ export function SesiProvider({ children }) {
     try {
       await segarkanJam(klien);
       await klien.admin(); // memastikan kontrak ada di jaringan ini
+      aturWaktu(await klien.aturanWaktu()); // batas konsumsi di layar mengikuti kontrak (demo testnet bisa 20 menit)
     } catch (e) {
       setS({ status: 'putus', kontrak, pesan: e.message });
       return;

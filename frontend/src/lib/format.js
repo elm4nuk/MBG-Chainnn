@@ -1,11 +1,27 @@
-// Format tampilan dan aturan kelayakan (sama dengan smart contract: 4 jam, peringatan 60 menit).
-export const BATAS_KONSUMSI = 4 * 3600;
-export const AMBANG_PERINGATAN = 3600;
+// Format tampilan dan aturan kelayakan, sama dengan smart contract yang terhubung.
+// Aturan waktu (detik) dibaca dari kontrak saat aplikasi terhubung (sesi.jsx → aturWaktu). Nilai awal = aturan BGN
+// (4 jam, peringatan 60 menit); kontrak demo testnet bisa memakai batas pendek, mis. 20 menit.
+const WAKTU = { batasKonsumsi: 4 * 3600, ambangPeringatan: 3600 };
+export function aturWaktu({ batasKonsumsi, ambangPeringatan }) {
+  Object.assign(WAKTU, { batasKonsumsi, ambangPeringatan });
+}
+/** Lama batas konsumsi dalam detik. */
+export const lamaBatas = () => WAKTU.batasKonsumsi;
+/** 14400 → "4 jam", 1200 → "20 menit", 5400 → "1 jam 30 menit". */
+export function teksDurasi(detik) {
+  const j = Math.floor(detik / 3600);
+  const m = Math.round((detik % 3600) / 60);
+  return [j && `${j} jam`, m && `${m} menit`].filter(Boolean).join(' ') || `${detik} detik`;
+}
+/** Teks batas konsumsi untuk layar, mis. "4 jam" atau "20 menit" di demo testnet. */
+export const teksBatas = () => teksDurasi(WAKTU.batasKonsumsi);
+/** Ambang "mendekati batas" selalu dalam menit, mis. "60 menit". */
+export const teksAmbang = () => `${Math.round(WAKTU.ambangPeringatan / 60)} menit`;
 // Label kelayakan waktu mengikuti desain Figma v2 ("Lewat batas"); di kontrak nilainya Kedaluwarsa.
 export const KELAYAKAN = ['Belum dimasak', 'Aman', 'Mendekati batas', 'Lewat batas'];
 export const NADA_KELAYAKAN = ['netral', 'ok', 'warn', 'bad'];
 export const ALASAN = [
-  { kode: 1, teks: 'Lewat batas 4 jam', ringkas: 'lewat batas 4 jam' },
+  { kode: 1, get teks() { return `Lewat batas ${teksBatas()}`; }, get ringkas() { return `lewat batas ${teksBatas()}`; } },
   { kode: 2, teks: 'Kondisi tidak layak', ringkas: 'kondisi tidak layak' },
   { kode: 3, teks: 'Alasan lain', ringkas: 'alasan lain' },
 ];
@@ -18,11 +34,11 @@ export const sebutanPeran = (p) => (p?.admin ? 'Admin BGN' : SEBUTAN_PERAN[p?.je
 /** Hitung kelayakan dari waktu selesai masak dan jam chain saat ini (untuk hitung mundur di layar). */
 export function kelayakan(b, sekarang) {
   if (!b.waktuMasak) return { kode: 0, sisa: 0, lewat: 0, batas: 0, persen: 0 };
-  const batas = b.waktuMasak + BATAS_KONSUMSI;
-  const persen = Math.min(100, Math.max(0, ((sekarang - b.waktuMasak) / BATAS_KONSUMSI) * 100));
+  const batas = b.waktuMasak + WAKTU.batasKonsumsi;
+  const persen = Math.min(100, Math.max(0, ((sekarang - b.waktuMasak) / WAKTU.batasKonsumsi) * 100));
   if (sekarang > batas) return { kode: 3, sisa: 0, lewat: sekarang - batas, batas, persen: 100 };
   const sisa = batas - sekarang;
-  return { kode: sisa <= AMBANG_PERINGATAN ? 2 : 1, sisa, lewat: 0, batas, persen };
+  return { kode: sisa <= WAKTU.ambangPeringatan ? 2 : 1, sisa, lewat: 0, batas, persen };
 }
 
 /** Nada & teks status batch untuk badge. Status batch terpisah dari kelayakan waktu. */

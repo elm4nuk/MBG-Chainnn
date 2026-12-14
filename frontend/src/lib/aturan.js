@@ -1,6 +1,7 @@
 // Aturan alur PIC sekolah di sisi aplikasi (UC-04, UC-06, UC-07). Kontrak tetap menjadi penentu akhir; fungsi di
 // sini hanya memastikan layar menawarkan tindakan yang benar dan menolak isian yang pasti ditolak kontrak.
 // Modul murni (tanpa React) agar bisa diuji langsung: lihat test/aturan-pic.test.js.
+import { teksBatas } from './format.js';
 
 export const STATUS = { Terdaftar: 0, SelesaiMasak: 1, DalamPerjalanan: 2, Diterima: 3, Disajikan: 4, Ditolak: 5 };
 export const ALASAN_LEWAT = 1;
@@ -59,7 +60,7 @@ export const alasanAwal = (lewat) => (lewat ? ALASAN_LEWAT : ALASAN_KONDISI);
 export function periksaTolak({ alasan, porsi }, b, lewat) {
   const g = {};
   if (![ALASAN_LEWAT, ALASAN_KONDISI, ALASAN_LAIN].includes(alasan)) g.alasan = 'Pilih alasan penolakan.';
-  else if (!alasanTersedia(alasan, lewat)) g.alasan = 'Batch belum melewati batas 4 jam. Pilih alasan lain.';
+  else if (!alasanTersedia(alasan, lewat)) g.alasan = `Batch belum melewati batas ${teksBatas()}. Pilih alasan lain.`;
   const p = periksaPorsi('tolak', porsi, b);
   if (p) g.porsi = p;
   return g;
@@ -68,7 +69,7 @@ export function periksaTolak({ alasan, porsi }, b, lewat) {
 /** Form penyajian sah bila ketiga pemeriksaan kondisi dicentang, jumlah porsi sah, dan batas belum lewat. */
 export function periksaSajikan({ cek, porsi }, b, lewat) {
   const g = {};
-  if (lewat) g.waktu = 'Batas 4 jam sudah lewat. Batch ini tidak bisa disajikan.';
+  if (lewat) g.waktu = `Batas ${teksBatas()} sudah lewat. Batch ini tidak bisa disajikan.`;
   if (!Array.isArray(cek) || cek.length < 3 || cek.some((c) => !c)) g.cek = 'Centang ketiga pemeriksaan kondisi dulu.';
   const p = periksaPorsi('sajikan', porsi, b);
   if (p) g.porsi = p;

@@ -2,10 +2,11 @@
 // Saat halaman dibuka: chain baru dibuat, MBGChain di-deploy dengan viem, lalu data demo yang sama dengan
 // `npm run seed` diisi. Data hanya ada di tab ini dan kembali ke awal saat halaman dimuat ulang.
 // Ganache dipakai di sini karena Hardhat dan Anvil tidak bisa berjalan di browser; chain lokal & test memakai Hardhat.
-import { createPublicClient, createWalletClient, custom } from 'viem';
+import { createPublicClient, createWalletClient, custom, encodeDeployData } from 'viem';
 import ganacheUrl from 'ganache/dist/web/ganache.min.js?url';
 import artefak from '@artefak';
 import { isiDataDemo } from '@skenario';
+import { argumenDeploy } from '@client';
 
 let siap = null; // satu chain per tab, walau mulai() dipanggil lagi (Coba lagi / StrictMode)
 
@@ -37,8 +38,10 @@ async function siapkan(kabar) {
 
   kabar('Men-deploy smart contract MBGChain…');
   // Gas wajib diisi: tanpa itu Ganache memakai batas bawaan 90.000 (terlalu kecil untuk deploy).
-  const gas = await publik.estimateGas({ account: admin, data: artefak.bytecode });
-  const hash = await dompet.deployContract({ abi: artefak.abi, bytecode: artefak.bytecode, account: admin, gas: (gas * 12n) / 10n, chain: null });
+  // Demo Pages memakai aturan BGN asli (4 jam): jamnya bisa dimajukan, jadi tidak perlu batas pendek.
+  const args = argumenDeploy();
+  const gas = await publik.estimateGas({ account: admin, data: encodeDeployData({ abi: artefak.abi, bytecode: artefak.bytecode, args }) });
+  const hash = await dompet.deployContract({ abi: artefak.abi, bytecode: artefak.bytecode, args, account: admin, gas: (gas * 12n) / 10n, chain: null });
   const { contractAddress: address } = await publik.waitForTransactionReceipt({ hash });
 
   kabar('Mengisi data demo (organisasi, petugas, 6 batch)…');

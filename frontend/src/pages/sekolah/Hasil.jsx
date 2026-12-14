@@ -1,6 +1,6 @@
 // Layar hasil alur PIC sekolah (Figma 07, 11, 15, 17). Sukses dirender dari bukti receipt; kegagalan dari
 // respons kontrak. Angka porsi, waktu, dan alasan diambil dari event transaksi, bukan dari isian form.
-import { durasi, durasiKata, jam, ALASAN } from '../../lib/format.js';
+import { durasi, durasiKata, jam, ALASAN, teksBatas } from '../../lib/format.js';
 import { Halaman } from '../../components/ui.jsx';
 import { KartuBerikutnya, KartuBukti, KartuRespons, LayarHasil } from '../../components/Alur.jsx';
 import { ikonBerikutnyaBahaya, ikonBerikutnyaInfo, ikonBerikutnyaJam, ikonBerikutnyaLapor } from '../../components/aset.js';
@@ -20,7 +20,7 @@ export function HasilTercatat({ alur, b, tx, n, alasan, pencatat, sekarang, onBe
       nada: 'ok', judul: 'Penerimaan tercatat', pesan: `${porsi} porsi batch ${b.kode} diterima pukul ${jam(bukti.waktu)}.`,
       kartu: sisa > 0
         ? <KartuBerikutnya ikon={ikonBerikutnyaJam} judul="Langkah berikutnya">Periksa kondisi makanan, lalu Sajikan atau Tolak sebelum {jam(batas)}. Sisa {durasi(sisa)}.</KartuBerikutnya>
-        : <KartuBerikutnya ikon={ikonBerikutnyaBahaya} judul="Batas 4 jam sudah lewat">Batch tiba setelah batas {jam(batas)}. Jangan disajikan. Catat penolakan supaya keterlambatan ini bisa ditelusuri pengawas.</KartuBerikutnya>,
+        : <KartuBerikutnya ikon={ikonBerikutnyaBahaya} judul={`Batas ${teksBatas()} sudah lewat`}>Batch tiba setelah batas {jam(batas)}. Jangan disajikan. Catat penolakan supaya keterlambatan ini bisa ditelusuri pengawas.</KartuBerikutnya>,
       aksi: (
         <>
           <button type="button" className="btn primary block" onClick={onBeranda}>Kembali ke Beranda</button>

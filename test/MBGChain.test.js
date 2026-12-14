@@ -2,9 +2,11 @@
 // Jalankan: npm test
 import assert from 'node:assert/strict';
 import { network } from 'hardhat';
-import { BaseError, ContractFunctionRevertedError, createPublicClient, createWalletClient, custom, getAddress, parseEventLogs } from 'viem';
+import {
+  BaseError, ContractFunctionRevertedError, createPublicClient, createWalletClient, custom, decodeErrorResult, encodeDeployData, getAddress, parseEventLogs,
+} from 'viem';
 import { kompilasi } from '../scripts/compile.js';
-import { MBGChainClient, KesalahanMBG, terjemahkanError } from '../client/mbgchain.js';
+import { MBGChainClient, KesalahanMBG, WAKTU_BAWAAN, argumenDeploy, terjemahkanError } from '../client/mbgchain.js';
 
 const JENIS = { SPPG: 1, Mitra: 2, Sekolah: 3, Puskesmas: 4 };
 const STATUS = { Terdaftar: 0, SelesaiMasak: 1, DalamPerjalanan: 2, Diterima: 3, Disajikan: 4, Ditolak: 5 };
@@ -43,6 +45,15 @@ describe('MBGChain', function () {
     const keluaran = artefak.abi.find((x) => x.type === 'function' && x.name === fungsi).outputs;
     return keluaran.length > 1 ? Object.fromEntries(keluaran.map((o, i) => [o.name, hasil[i]])) : hasil;
   }
+  /** Deploy MBGChain dengan aturan waktu tertentu (detik); hasil: alamat kontrak. */
+  async function pasangKontrak(waktu) {
+    const args = argumenDeploy(waktu);
+    const gas = await publik.estimateGas({ account: A.admin, data: encodeDeployData({ abi: artefak.abi, bytecode: artefak.bytecode, args }) });
+    const hash = await dompet.deployContract({ abi: artefak.abi, bytecode: artefak.bytecode, args, account: A.admin, gas: (gas * 12n) / 10n, chain: null });
+    const receipt = await publik.waitForTransactionReceipt({ hash });
+    (gasPerFungsi['(deploy)'] ||= []).push(Number(receipt.gasUsed));
+    return receipt.contractAddress;
+  }
   async function majukan(menit) {
     await provider.request({ method: 'evm_increaseTime', params: [Math.round(menit * 60)] });
     await provider.request({ method: 'evm_mine', params: [] });
@@ -69,10 +80,7 @@ describe('MBGChain', function () {
     const akun = (await dompet.getAddresses()).map((x) => getAddress(x));
     A = { admin: akun[0], dapur: akun[1], kurir: akun[2], pic: akun[3], picLain: akun[4], puskesmas: akun[5], dapurLain: akun[6], sementara: akun[7], orangLuar: akun[9] };
 
-    const gas = await publik.estimateGas({ account: A.admin, data: artefak.bytecode });
-    const hash = await dompet.deployContract({ abi: artefak.abi, bytecode: artefak.bytecode, account: A.admin, gas: (gas * 12n) / 10n, chain: null });
-    alamat = (await publik.waitForTransactionReceipt({ hash })).contractAddress;
-    gasPerFungsi['(deploy)'] = [Number(gas)];
+    alamat = await pasangKontrak(WAKTU_BAWAAN);
 
     await tx(A.admin, 'daftarkanOrganisasi', JENIS.SPPG, 'SPPG Cakung Barat');
     await tx(A.admin, 'daftarkanOrganisasi', JENIS.Mitra, 'Mitra Logistik Cakung');
@@ -244,6 +252,77 @@ describe('MBGChain', function () {
       await tx(A.pic, 'catatPenyajian', id, 120);
       await ditolak(A.pic, 'catatPenyajian', [id, 120], 'StatusTidakSesuai');
       await ditolak(A.pic, 'tolakBatch', [id, ALASAN.Lainnya, 120, ''], 'StatusTidakSesuai');
+    });
+  });
+
+  // ================================================================ 3b
+  describe('Aturan waktu diatur saat deploy (demo testnet)', function () {
+    const PENDEK = { batasKonsumsi: 20 * 60, ambangPeringatan: 5 * 60 };
+    let alamatUtama;
+    before(function () { alamatUtama = alamat; });
+    after(async function () {
+      alamat = alamatUtama;
+      // Teks pesan "Batas … sudah lewat" ikut kontrak yang terakhir dibaca; kembalikan ke kontrak utama (4 jam).
+      await MBGChainClient.hubungkan(provider, { address: alamat, abi: artefak.abi }).aturanWaktu();
+    });
+
+    it('kontrak utama memakai aturan BGN: 4 jam, peringatan 60 menit', async function () {
+      assert.equal(Number(await baca('BATAS_KONSUMSI')), 4 * 3600);
+      assert.equal(Number(await baca('AMBANG_PERINGATAN')), 3600);
+      const klien = MBGChainClient.hubungkan(provider, { address: alamat, abi: artefak.abi });
+      assert.deepEqual(await klien.aturanWaktu(), { batasKonsumsi: 4 * 3600, ambangPeringatan: 3600 });
+    });
+
+    it('constructor menolak aturan waktu yang tidak masuk akal (ParameterWaktuTidakValid)', async function () {
+      const tidakValid = [[0, 300], [1200, 0], [1200, 1200], [1200, 1500]];
+      for (const [batasKonsumsi, ambangPeringatan] of tidakValid) {
+        const data = encodeDeployData({ abi: artefak.abi, bytecode: artefak.bytecode, args: argumenDeploy({ batasKonsumsi, ambangPeringatan }) });
+        await assert.rejects(publik.call({ account: A.admin, data }), (e) => {
+          const mentah = e.walk((x) => typeof x?.data === 'string' && x.data.startsWith('0x'))?.data;
+          const galat = decodeErrorResult({ abi: artefak.abi, data: mentah });
+          assert.equal(galat.errorName, 'ParameterWaktuTidakValid', `batas ${batasKonsumsi}, ambang ${ambangPeringatan}`);
+          assert.deepEqual(galat.args.map(Number), [batasKonsumsi, ambangPeringatan]);
+          return true;
+        });
+      }
+    });
+
+    it('batas pendek 20 menit bekerja: Aman → Mendekati batas → Kedaluwarsa, lalu penyajian ditolak', async function () {
+      alamat = await pasangKontrak(PENDEK);
+      assert.equal(Number(await baca('BATAS_KONSUMSI')), 1200);
+      assert.equal(Number(await baca('AMBANG_PERINGATAN')), 300);
+      await tx(A.admin, 'daftarkanOrganisasi', JENIS.SPPG, 'SPPG Uji');
+      await tx(A.admin, 'daftarkanOrganisasi', JENIS.Mitra, 'Mitra Uji');
+      await tx(A.admin, 'daftarkanOrganisasi', JENIS.Sekolah, 'SD Uji');
+      await tx(A.admin, 'daftarkanPetugas', A.dapur, 1, 'Rina');
+      await tx(A.admin, 'daftarkanPetugas', A.kurir, 2, 'Budi');
+      await tx(A.admin, 'daftarkanPetugas', A.pic, 3, 'Sinta');
+      const id = await batchBaru(100, 3);
+      const masak = await tx(A.dapur, 'catatSelesaiMasak', id);
+      await tx(A.kurir, 'ambilBatch', id);
+      await tx(A.pic, 'terimaBatch', id, 100);
+      const waktuMasak = Number((await baca('lihatBatch', id)).waktuMasak);
+      assert.equal(Number(masak.events.BatchSelesaiMasak.batasKonsumsi), waktuMasak + 1200);
+
+      await majukan(14);
+      assert.equal(Number((await baca('cekKelayakan', id)).status), KELAYAKAN.Aman);
+      await majukan(2);                                      // ±16 menit: sisa < 5 menit
+      assert.equal(Number((await baca('cekKelayakan', id)).status), KELAYAKAN.MendekatiBatas);
+      await majukan(5);                                      // ±21 menit: lewat batas
+      assert.equal(Number((await baca('cekKelayakan', id)).status), KELAYAKAN.Kedaluwarsa);
+      await ditolak(A.pic, 'catatPenyajian', [id, 100], 'BatasWaktuTerlewati');
+
+      // Klien membaca aturan dari kontrak, jadi pesan untuk pengguna menyebut 20 menit, bukan 4 jam.
+      const klien = MBGChainClient.hubungkan(provider, { address: alamat, abi: artefak.abi });
+      assert.deepEqual(await klien.aturanWaktu(), PENDEK);
+      await klien.masuk(A.pic);
+      await assert.rejects(klien.catatPenyajian(id, 100), (e) => {
+        assert.equal(e.kode, 'BatasWaktuTerlewati');
+        assert.match(e.message, /Batas 20 menit sudah lewat/);
+        return true;
+      });
+      const r = await tx(A.pic, 'tolakBatch', id, ALASAN.LewatBatasWaktu, 100, '');
+      assert.equal(Number(r.events.BatchDitolak.alasan), ALASAN.LewatBatasWaktu);
     });
   });
 

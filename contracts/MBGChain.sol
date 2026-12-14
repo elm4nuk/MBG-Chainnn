@@ -8,7 +8,7 @@ pragma solidity ^0.8.24;
  *  Aturan utama yang ditegakkan kontrak:
  *  1. Jaringan berizin: hanya petugas yang didaftarkan admin (BGN) yang dapat mencatat.
  *  2. Setiap serah terima ditandatangani pihak PENERIMA: kurir saat mengambil, PIC sekolah saat menerima.
- *  3. Batas konsumsi 4 jam sejak selesai masak dihitung dengan waktu blok, bukan jam perangkat pengguna.
+ *  3. Batas konsumsi (aturan BGN 4 jam, diisi saat deploy) sejak selesai masak dihitung dengan waktu blok, bukan jam perangkat pengguna.
  *     Penyajian setelah batas ditolak oleh kontrak.
  *
  *  Alur status batch:
@@ -58,8 +58,10 @@ contract MBGChain {
 
     // ------------------------------------------------------------------ Konstanta & penyimpanan
 
-    uint64 public constant BATAS_KONSUMSI = 4 hours;     // aturan BGN
-    uint64 public constant AMBANG_PERINGATAN = 1 hours;  // peringatan dini 60 menit sebelum batas
+    // Aturan BGN: 4 jam, peringatan dini 60 menit sebelum batas. Diisi saat deploy (immutable) supaya demo
+    // testnet bisa memakai batas pendek (mis. 20 menit); nama getter tetap sama seperti saat masih constant.
+    uint64 public immutable BATAS_KONSUMSI;
+    uint64 public immutable AMBANG_PERINGATAN;
 
     address public immutable admin;                      // akun BGN yang men-deploy kontrak
     uint32 public jumlahOrganisasi;
@@ -94,14 +96,20 @@ contract MBGChain {
     error AlasanTidakValid();
     error BatasWaktuTerlewati(uint64 batasKonsumsi);
     error BelumKedaluwarsa(uint64 batasKonsumsi);
+    error ParameterWaktuTidakValid(uint64 batasKonsumsi, uint64 ambangPeringatan);
 
     modifier hanyaAdmin() {
         if (msg.sender != admin) revert BukanAdmin();
         _;
     }
 
-    constructor() {
+    /// @param batas  lama makanan boleh dikonsumsi setelah selesai masak, dalam detik (aturan BGN: 4 jam)
+    /// @param ambang sisa waktu saat status berubah menjadi "mendekati batas", dalam detik (0 < ambang < batas)
+    constructor(uint64 batas, uint64 ambang) {
+        if (batas == 0 || ambang == 0 || ambang >= batas) revert ParameterWaktuTidakValid(batas, ambang);
         admin = msg.sender;
+        BATAS_KONSUMSI = batas;
+        AMBANG_PERINGATAN = ambang;
     }
 
     // ================================================================== Admin BGN: mengelola peserta jaringan

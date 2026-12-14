@@ -4,7 +4,7 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMuat, useSesi } from '../lib/sesi.jsx';
-import { angkaID, durasi, jam, tanggal } from '../lib/format.js';
+import { angkaID, durasi, jam, tanggal, teksAmbang, teksBatas } from '../lib/format.js';
 import { ChipBatch, Hero, Ikon, InfoBatch, Kosong, Overlay, Pesan, Riwayat, Skeleton, Statistik, useKelayakan } from './ui.jsx';
 import { BuktiBlockchain, useJejak } from './Bukti.jsx';
 
@@ -124,7 +124,7 @@ export default function DasborBatch() {
         <div className="monitor-stats-wrap">
           <Statistik label="Ringkasan batch" items={[
             { label: 'Batch berjalan', nilai: jalan.length, nada: 'pend', ket: 'Dalam alur distribusi' },
-            { label: 'Mendekati batas', nilai: berisiko.length - lewat.length, nada: 'warn', ket: 'Sisa ≤ 60 menit' },
+            { label: 'Mendekati batas', nilai: berisiko.length - lewat.length, nada: 'warn', ket: `Sisa ≤ ${teksAmbang()}` },
             { label: 'Lewat batas', nilai: lewat.length, nada: 'bad', ket: 'Belum ditolak sekolah' },
             { label: 'Disajikan', nilai: disajikan.length, nada: 'ok', ket: `${angkaID(porsiSaji)} porsi tercatat` },
             { label: 'Ditolak sekolah', nilai: ditolak.length, ket: 'Tidak dibagikan' },
@@ -133,7 +133,7 @@ export default function DasborBatch() {
         </div>
       )}
       {lewat.length > 0 && (
-        <Pesan>{lewat.length} batch sudah lewat batas 4 jam tetapi belum ditolak sekolah. Hubungi sekolah tujuan agar batch tidak disajikan.</Pesan>
+        <Pesan>{lewat.length} batch sudah lewat batas {teksBatas()} tetapi belum ditolak sekolah. Hubungi sekolah tujuan agar batch tidak disajikan.</Pesan>
       )}
 
       <section className="panel data-panel monitor-panel" aria-labelledby="daftar-batch">
@@ -198,7 +198,7 @@ export default function DasborBatch() {
         ) : (
           <div className="panel-pad">
             <Kosong ikon={cari ? 'search' : 'shield'} judul={cari ? 'Batch tidak ditemukan' : filter === 'risiko' ? 'Tidak ada batch berisiko' : 'Tidak ada batch'}>
-              {cari ? 'Coba kata pencarian lain atau tampilkan semua batch.' : filter === 'risiko' ? 'Semua batch yang sedang berjalan masih jauh dari batas 4 jam.' : 'Belum ada batch pada kategori ini.'}
+              {cari ? 'Coba kata pencarian lain atau tampilkan semua batch.' : filter === 'risiko' ? `Semua batch yang sedang berjalan masih jauh dari batas ${teksBatas()}.` : 'Belum ada batch pada kategori ini.'}
             </Kosong>
             {(cari || filter !== 'semua') && <button type="button" className="btn secondary block" onClick={hapusSaring} style={{ marginTop: 10 }}>Tampilkan semua batch</button>}
           </div>

@@ -1,6 +1,6 @@
 // Sheet isian alur PIC sekolah (Figma 05, 09, 13): terima, sajikan, tolak. Hanya mengumpulkan isian;
 // pemeriksaan aturan ada di lib/aturan.js dan keputusan akhir tetap di smart contract.
-import { ALASAN, durasi, jam } from '../../lib/format.js';
+import { ALASAN, durasi, jam, teksBatas } from '../../lib/format.js';
 import { alasanTersedia } from '../../lib/aturan.js';
 import { Galat, Overlay, Pesan, Stepper } from '../../components/ui.jsx';
 import { ikonInfoKuning } from '../../components/aset.js';
@@ -68,7 +68,7 @@ export function SheetSajikan({ b, k, porsi, setPorsi, cek, setCek, galat, onTinj
         {galat.porsi ? <div id="porsi-bantu"><Galat>{galat.porsi}</Galat></div>
           : <p className="help" id="porsi-bantu">Maksimal {b.porsiDiterima} porsi, sesuai jumlah yang diterima.</p>}
       </div>
-      {galat.waktu && <Pesan judul="Batas 4 jam sudah lewat">Batas konsumsi {jam(k.batas)} terlewat saat form ini terbuka. Batch tidak bisa disajikan; catat penolakan.</Pesan>}
+      {galat.waktu && <Pesan judul={`Batas ${teksBatas()} sudah lewat`}>Batas konsumsi {jam(k.batas)} terlewat saat form ini terbuka. Batch tidak bisa disajikan; catat penolakan.</Pesan>}
       <button type="button" className="btn primary block" onClick={onTinjau}>Tinjau penyajian</button>
       <button type="button" className="btn teks block" onClick={onBatal}>Batal</button>
     </Overlay>

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMuat, useSesi, useTx } from '../../lib/sesi.jsx';
 import { AppBar, Galat, Halaman, Overlay, Pesan, Skeleton, Stepper, TabBar } from '../../components/ui.jsx';
 import TxLayar from '../../components/TxLayar.jsx';
+import { teksBatas } from '../../lib/format.js';
 import { TABS_DAPUR } from '../tabs.js';
 
 export default function BatchBaru() {
@@ -73,7 +74,7 @@ export default function BatchBaru() {
             <button type="submit" className="btn primary block">Tinjau batch</button>
           </form>
         )}
-        <Pesan jenis="info" ikon="clock">Batas 4 jam belum berjalan saat batch didaftarkan. Hitungan dimulai ketika Anda mencatat selesai masak.</Pesan>
+        <Pesan jenis="info" ikon="clock">Batas {teksBatas()} belum berjalan saat batch didaftarkan. Hitungan dimulai ketika Anda mencatat selesai masak.</Pesan>
       </div>
       <TabBar items={TABS_DAPUR} />
 

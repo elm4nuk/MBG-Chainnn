@@ -11,6 +11,20 @@ export const STATUS_BATCH = ['Terdaftar', 'Selesai masak', 'Dalam perjalanan', '
 export const KELAYAKAN = ['Belum dimasak', 'Aman', 'Mendekati batas', 'Kedaluwarsa'];
 export const ALASAN_TOLAK = ['-', 'Lewat batas 4 jam', 'Kondisi tidak layak', 'Alasan lain'];
 
+/** Aturan waktu bawaan = aturan BGN (4 jam, peringatan 60 menit sebelum batas). Dipakai lokal, test, dan demo Pages. */
+export const WAKTU_BAWAAN = Object.freeze({ batasKonsumsi: 4 * 3600, ambangPeringatan: 3600 });
+/** Argumen constructor MBGChain(batas, ambang), dalam detik. Testnet demo boleh memakai batas pendek. */
+export const argumenDeploy = ({ batasKonsumsi, ambangPeringatan } = WAKTU_BAWAAN) => [BigInt(batasKonsumsi), BigInt(ambangPeringatan)];
+/** Durasi untuk teks layar: 14400 → "4 jam", 1200 → "20 menit", 5400 → "1 jam 30 menit". */
+export function teksDurasi(detik) {
+  const j = Math.floor(detik / 3600);
+  const m = Math.round((detik % 3600) / 60);
+  return [j && `${j} jam`, m && `${m} menit`].filter(Boolean).join(' ') || `${detik} detik`;
+}
+// Teks batas yang dipakai pesan di bawah; diperbarui oleh klien.aturanWaktu() dari kontrak yang terhubung.
+let teksBatas = teksDurasi(WAKTU_BAWAAN.batasKonsumsi);
+Object.defineProperty(ALASAN_TOLAK, 1, { get: () => `Lewat batas ${teksBatas}`, enumerable: true });
+
 /** Pesan untuk setiap custom error di kontrak (ditampilkan apa adanya di UI). */
 export const PESAN_ERROR = {
   BukanAdmin: 'Hanya admin BGN yang dapat melakukan tindakan ini.',
@@ -21,8 +35,9 @@ export const PESAN_ERROR = {
   StatusTidakSesuai: 'Status batch sudah berubah. Muat ulang data batch.',
   PorsiTidakValid: 'Jumlah porsi tidak valid.',
   AlasanTidakValid: 'Pilih alasan penolakan.',
-  BatasWaktuTerlewati: 'Batas 4 jam sudah lewat, penyajian ditolak sistem. Catat penolakan batch.',
-  BelumKedaluwarsa: 'Batch belum melewati batas 4 jam. Pilih alasan penolakan lain.',
+  get BatasWaktuTerlewati() { return `Batas ${teksBatas} sudah lewat, penyajian ditolak sistem. Catat penolakan batch.`; },
+  get BelumKedaluwarsa() { return `Batch belum melewati batas ${teksBatas}. Pilih alasan penolakan lain.`; },
+  ParameterWaktuTidakValid: 'Aturan waktu tidak valid: batas konsumsi dan ambang peringatan harus lebih dari 0, dan ambang harus lebih kecil dari batas.',
   BelumMasuk: 'Masuk terlebih dahulu.',
   KirimanTidakPasti: 'Pencatatan sebelumnya belum bisa dipastikan masuk atau tidak. Muat ulang data sebelum mencatat lagi.',
 };
@@ -106,6 +121,16 @@ export class MBGChainClient {
 
   admin() {
     return this._baca('admin');
+  }
+
+  /** Aturan waktu kontrak ini (detik): { batasKonsumsi, ambangPeringatan }. Dibaca sekali lalu disimpan. */
+  async aturanWaktu() {
+    if (!this._waktu) {
+      const [batas, ambang] = await Promise.all([this._baca('BATAS_KONSUMSI'), this._baca('AMBANG_PERINGATAN')]);
+      this._waktu = { batasKonsumsi: angka(batas), ambangPeringatan: angka(ambang) };
+      teksBatas = teksDurasi(this._waktu.batasKonsumsi);
+    }
+    return this._waktu;
   }
 
   async profil(akun) {

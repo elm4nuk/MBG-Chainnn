@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMuat, useSesi, useTx } from '../../lib/sesi.jsx';
-import { pendek } from '../../lib/format.js';
+import { pendek, teksBatas } from '../../lib/format.js';
 import { alasanAwal, jenisGagal, periksaPorsi, periksaSajikan, periksaTolak, tindakanPic } from '../../lib/aturan.js';
 import { AppBar, BilahAksi, Halaman, Hero, Ikon, InfoBatch, Kosong, Pesan, Riwayat, Skeleton, TataDetail, useKelayakan } from '../../components/ui.jsx';
 import { BuktiBatch } from '../../components/Bukti.jsx';
@@ -133,14 +133,14 @@ export default function DetailSekolah() {
   if (boleh.terima) {
     bilah = (
       <BilahAksi bahaya={lewat} petunjuk={lewat
-        ? 'Batas 4 jam sudah lewat. Catat penerimaan dulu, lalu catat penolakan.'
+        ? `Batas ${teksBatas()} sudah lewat. Catat penerimaan dulu, lalu catat penolakan.`
         : 'Hitung porsi yang tiba sebelum mencatat penerimaan.'}>
         <button type="button" className="btn primary" onClick={bukaTerima}>Terima batch</button>
       </BilahAksi>
     );
   } else if (boleh.sajikanTerkunci) {
     bilah = (
-      <BilahAksi bahaya petunjuk={<span id="ket-sajikan">Batas 4 jam sudah lewat, jadi Sajikan tidak tersedia.</span>}>
+      <BilahAksi bahaya petunjuk={<span id="ket-sajikan">Batas {teksBatas()} sudah lewat, jadi Sajikan tidak tersedia.</span>}>
         <button type="button" className="btn" disabled aria-describedby="ket-sajikan">Sajikan</button>
         <button type="button" className="btn danger-solid" onClick={() => bukaTolak(1)}>Catat penolakan</button>
       </BilahAksi>

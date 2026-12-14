@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMuat, useSesi, useTx } from '../../lib/sesi.jsx';
-import { jam } from '../../lib/format.js';
+import { jam, teksBatas } from '../../lib/format.js';
 import { AppBar, BilahAksi, Halaman, Hero, Ikon, InfoBatch, Kosong, Overlay, Pesan, Riwayat, Skeleton, TataDetail, useKelayakan } from '../../components/ui.jsx';
 import { BuktiBatch } from '../../components/Bukti.jsx';
 import TxLayar from '../../components/TxLayar.jsx';
@@ -43,7 +43,7 @@ export default function DetailKurir() {
             {b.status === 0 && <Pesan jenis="info" ikon="clock">Batch belum selesai dimasak. Tunggu dapur mencatat selesai masak.</Pesan>}
             {b.status === 2 && saya && <Pesan jenis="info" ikon="truck">Antar ke {b.sekolah}. PIC sekolah mencatat penerimaan saat batch tiba.</Pesan>}
             {b.status === 2 && !saya && <Pesan>Batch ini sedang diantar kurir lain.</Pesan>}
-            {b.status === 2 && k.kode === 3 && <Pesan>Batch sudah melewati batas 4 jam. Sekolah akan menolaknya; tetap serahkan agar keterlambatan tercatat.</Pesan>}
+            {b.status === 2 && k.kode === 3 && <Pesan>Batch sudah melewati batas {teksBatas()}. Sekolah akan menolaknya; tetap serahkan agar keterlambatan tercatat.</Pesan>}
             <InfoBatch b={b} />
           </>}
           samping={<>

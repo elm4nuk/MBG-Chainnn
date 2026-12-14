@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useMuat, useSesi } from '../../lib/sesi.jsx';
-import { jam } from '../../lib/format.js';
+import { jam, teksBatas } from '../../lib/format.js';
 import { Halaman, Ikon, ItemBatch, KepalaBeranda, Kosong, Pesan, Skeleton, Statistik, TabBar, useKelayakan } from '../../components/ui.jsx';
 import { TABS_DAPUR } from '../tabs.js';
 
@@ -32,14 +32,14 @@ export default function BerandaDapur() {
         {data && (
           <Statistik label="Ringkasan batch dapur" items={[
             { label: 'Belum dimasak', nilai: per([0]).length, nada: 'netral', ket: 'Catat selesai masak' },
-            { label: 'Menunggu kurir', nilai: per([1]).length, nada: 'pend', ket: 'Hitungan 4 jam berjalan' },
+            { label: 'Menunggu kurir', nilai: per([1]).length, nada: 'pend', ket: `Hitungan ${teksBatas()} berjalan` },
             { label: 'Dalam perjalanan', nilai: per([2, 3]).length, nada: 'pend', ket: 'Diantar atau di sekolah' },
             { label: 'Selesai', nilai: per([4, 5]).length, nada: 'ok', ket: `${per([4]).length} disajikan · ${per([5]).length} ditolak` },
           ]} />
         )}
         <div className="aksi-utama">
           <Link to="/dapur/baru" className="btn primary block"><Ikon n="plus" />Daftarkan batch baru</Link>
-          <p className="help"><Ikon n="clock" />Hitungan batas 4 jam dimulai saat Anda mencatat selesai masak, bukan saat batch didaftarkan.</p>
+          <p className="help"><Ikon n="clock" />Hitungan batas {teksBatas()} dimulai saat Anda mencatat selesai masak, bukan saat batch didaftarkan.</p>
         </div>
         {loading && !data && <Skeleton n={3} teks="Memuat batch dapur dari blockchain…" />}
         {error && <Pesan>{error.message}</Pesan>}
