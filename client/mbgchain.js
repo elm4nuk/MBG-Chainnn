@@ -81,12 +81,13 @@ function argumenBernama(abi, namaError, args = []) {
  * Error dari relayer demo testnet (server/relayer.js) berbentuk "[Kode] pesan Bahasa Indonesia".
  * Kode jaringan (bisa dicoba lagi) dibedakan dari penolakan aturan demo.
  */
-const GALAT_RELAYER = /\[(SaldoDemoHabis|TerlaluBanyakPermintaan|KodeDemoSalah|DitolakRelayer|BukanAkunDemo|AkunBacaSaja|MetodeDilarang|JaringanHulu|RelayerBelumSiap|JaringanSalah)\]\s*([^"\n\\]*)/;
+const GALAT_RELAYER = /\[(SaldoDemoHabis|TerlaluBanyakPermintaan|KodeDemoSalah|DitolakRelayer|BukanAkunDemo|AkunBacaSaja|MetodeDilarang|JaringanHulu|RelayerBelumSiap|JaringanSalah)\]\s*([^"\n\\]*?\.)(?=\s|"|$)/;
 const RELAYER_JARINGAN = new Set(['TerlaluBanyakPermintaan', 'JaringanHulu', 'RelayerBelumSiap']);
 
 export function terjemahkanError(e, abi) {
   if (e instanceof KesalahanMBG) return e;
-  const relayer = GALAT_RELAYER.exec(e instanceof BaseError ? `${e.shortMessage} ${e.details} ${e.message}` : String(e?.message || e));
+  const bagian = e instanceof BaseError ? [e.details, e.shortMessage, e.message] : [e?.message, String(e)];
+  const relayer = bagian.map((t) => GALAT_RELAYER.exec(String(t || ''))).find(Boolean);
   if (relayer) return new KesalahanMBG(RELAYER_JARINGAN.has(relayer[1]) ? 'jaringan' : 'ditolak', relayer[1], relayer[2].trim());
   if (e instanceof BaseError) {
     const tolak = e.walk((x) => x instanceof ContractFunctionRevertedError);
@@ -118,7 +119,12 @@ export class MBGChainClient {
     this.publik = createPublicClient({ transport, pollingInterval: deployment.pollingInterval ?? (lokal ? 250 : 2_500) });
     this._blokAwal = BigInt(deployment.blockNumber || 0);
     this._potongan = BigInt(deployment.potonganLog || 5_000);
-    this._log = { sampai: this._blokAwal - 1n, daftar: [], proses: null }; // cache event kontrak (per sesi)
+    this._log = { sampai: this._blokAwal - 1n, daftar: [], ekor: [], proses: null }; // cache event kontrak (per sesi)
+    // RPC publik = banyak node di balik load balancer; node yang menjawab bisa tertinggal 1–2 blok. Maka:
+    // (a) blok terakhir yang BELUM aman tidak disimpan di cache event (selalu dibaca ulang), dan
+    // (b) setelah transaksi sendiri tercatat di blok N, pembacaan sementara memakai blok ≥ N (lihat _baca).
+    this._blokAman = lokal ? 0n : 5n;
+    this._blokMinimum = 0n;
     this.dompet = createWalletClient({ transport });
     this.alamat = getAddress(deployment.address);
     this.abi = deployment.abi;
@@ -359,6 +365,7 @@ export class MBGChainClient {
   /** Tunggu receipt lalu susun bukti transaksi. Receipt yang gagal dieksekusi dilempar sebagai error. */
   async _tungguBukti(txHash, fungsi, dipulihkan = false) {
     const receipt = await this.publik.waitForTransactionReceipt({ hash: txHash });
+    if (receipt.blockNumber > this._blokMinimum) this._blokMinimum = receipt.blockNumber;
     if (receipt.status !== 'success') throw Object.assign(new Error('Transaksi gagal dieksekusi'), { receipt });
     const blok = await this.publik.getBlock({ blockNumber: receipt.blockNumber });
     const event = Object.fromEntries(parseEventLogs({ abi: this.abi, logs: receipt.logs })
@@ -403,7 +410,7 @@ export class MBGChainClient {
 
   /** Baca fungsi view; keluaran ganda (mis. profilPetugas) dijadikan objek bernama seperti struct. */
   async _baca(fungsi, ...args) {
-    const hasil = await this._jalankan(() => this.publik.readContract({ address: this.alamat, abi: this.abi, functionName: fungsi, args }));
+    const hasil = await this._jalankan(() => this._bacaSegar({ address: this.alamat, abi: this.abi, functionName: fungsi, args }));
     const keluaran = this.abi.find((x) => x.type === 'function' && x.name === fungsi)?.outputs || [];
     if (keluaran.length > 1 && Array.isArray(hasil)) return Object.fromEntries(keluaran.map((o, i) => [o.name || String(i), hasil[i]]));
     return hasil;
@@ -417,7 +424,7 @@ export class MBGChainClient {
   async _event(eventName, args) {
     await this._jalankan(() => this._segarkanLog());
     const cocok = (nilai, harus) => (typeof nilai === 'string' ? sama(nilai, harus) : String(nilai) === String(harus));
-    return this._log.daftar.filter((e) => (!eventName || e.eventName === eventName)
+    return [...this._log.daftar, ...this._log.ekor].filter((e) => (!eventName || e.eventName === eventName)
       && Object.entries(args || {}).every(([k, v]) => cocok(e.args?.[k], v)));
   }
 
@@ -425,7 +432,10 @@ export class MBGChainClient {
     // Dua halaman yang meminta bersamaan memakai satu pengambilan yang sama.
     this._log.proses ||= (async () => {
       try {
-        const terbaru = await this.publik.getBlockNumber({ cacheTime: 0 });
+        let terbaru = await this.publik.getBlockNumber({ cacheTime: 0 });
+        if (terbaru < this._blokMinimum) terbaru = this._blokMinimum; // node tertinggal: minimal blok transaksi kita
+        const batasCache = terbaru - this._blokAman; // blok sampai sini dianggap aman disimpan
+        const ekor = [];
         let dari = this._log.sampai + 1n;
         let potongan = this._potongan;
         while (dari <= terbaru) {
@@ -437,15 +447,38 @@ export class MBGChainClient {
             if (potongan > 1n && !(e instanceof HttpRequestError || e instanceof TimeoutError)) { potongan /= 2n; continue; }
             throw e;
           }
-          this._log.daftar.push(...parseEventLogs({ abi: this.abi, logs }));
-          this._log.sampai = sampai;
+          for (const ev of parseEventLogs({ abi: this.abi, logs })) (ev.blockNumber <= batasCache ? this._log.daftar : ekor).push(ev);
+          if (sampai <= batasCache) this._log.sampai = sampai;
+          else if (this._log.sampai < batasCache) this._log.sampai = batasCache;
           dari = sampai + 1n;
         }
+        if (this._log.sampai + 1n <= terbaru || ekor.length) this._log.ekor = ekor; // node tertinggal: ekor lama dipertahankan
       } finally {
         this._log.proses = null;
       }
     })();
     return this._log.proses;
+  }
+
+  /**
+   * readContract yang tidak pernah lebih tua dari transaksi kita sendiri. Kalau blok 'latest' di node yang menjawab
+   * masih di bawah blok transaksi terakhir, baca di blok transaksi itu; node yang belum punya blok tsb dicoba lagi.
+   */
+  async _bacaSegar(p) {
+    if (!this._blokMinimum) return this.publik.readContract(p);
+    for (let coba = 0; ; coba += 1) {
+      try {
+        const terbaru = await this.publik.getBlockNumber({ cacheTime: 0 });
+        return await this.publik.readContract({ ...p, blockNumber: terbaru > this._blokMinimum ? terbaru : this._blokMinimum });
+      } catch (e) {
+        const belumAda = /header not found|unknown block|block not found|not available|missing trie|after last accepted/i.test(`${e?.details || ''} ${e?.message || ''}`);
+        if (!belumAda || coba >= 4) {
+          if (belumAda) return this.publik.readContract(p); // menyerah: baca 'latest' biasa
+          throw e;
+        }
+        await new Promise((r) => setTimeout(r, 1_200));
+      }
+    }
   }
 
   async _jalankan(fn) {
