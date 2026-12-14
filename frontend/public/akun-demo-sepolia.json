@@ -1,0 +1,59 @@
+{
+  "catatan": "Akun demo testnet Sepolia. Kunci privat hanya ada di server relayer, tidak pernah di file ini.",
+  "admin": {
+    "id": "ADM-BGN-001",
+    "nama": "Admin BGN",
+    "akun": "0x54ce158c1B648BC751ABf1e11c34a589f229a2A2"
+  },
+  "petugas": [
+    {
+      "id": "SPPG-CB-007",
+      "akun": "0x6b8822fF1f42416F4C171EBBa2E32B80de7637e9",
+      "nama": "Rina",
+      "organisasiId": 1,
+      "organisasi": "SPPG Cakung Barat"
+    },
+    {
+      "id": "KUR-MLC-012",
+      "akun": "0x8575002849B1fe6B24c2f830f5d729dF7C31197f",
+      "nama": "Budi",
+      "organisasiId": 2,
+      "organisasi": "Mitra Logistik Cakung"
+    },
+    {
+      "id": "KUR-MLC-015",
+      "akun": "0xc6955DB7C401F218cf3A7fb510BD7E8dae536FAC",
+      "nama": "Rudi",
+      "organisasiId": 2,
+      "organisasi": "Mitra Logistik Cakung"
+    },
+    {
+      "id": "PIC-RI03-021",
+      "akun": "0xA5475b673bC46Bd749Dee37C26849764587AD10e",
+      "nama": "Sinta",
+      "organisasiId": 3,
+      "organisasi": "SDN Rawa Indah 03"
+    },
+    {
+      "id": "PIC-RI05-004",
+      "akun": "0x4C17FC2B7BBAB12dFc6b51d0bC3B8425eED4FD44",
+      "nama": "Dimas",
+      "organisasiId": 4,
+      "organisasi": "SDN Rawa Indah 05"
+    },
+    {
+      "id": "PKM-CKG-002",
+      "akun": "0xbe52E602036F887780A1c1bA206AbB6f8B1D6DEa",
+      "nama": "dr. Andi",
+      "organisasiId": 5,
+      "organisasi": "Puskesmas Cakung"
+    },
+    {
+      "id": "SPPG-PG-003",
+      "akun": "0x3033dE226B48aBa6f84c7527CeF439CB07c59502",
+      "nama": "Yusuf",
+      "organisasiId": 6,
+      "organisasi": "SPPG Pulo Gebang"
+    }
+  ]
+}
