@@ -2,7 +2,7 @@
 // agar bisa dipakai front-end (React), script seed, dan script demo.
 //
 //   Lokal (default) : RPC_URL=http://127.0.0.1:8545  -> akun pertama node menjadi admin BGN
-//   Testnet Sepolia : isi RPC_URL dan PRIVATE_KEY di file .env (lihat .env.example)
+//   Testnet Sepolia : isi RPC_URL dan DEPLOYER_KEY di file .env (npm run testnet:akun; PRIVATE_KEY lama tetap diterima)
 //
 // Aturan waktu (argumen constructor): jaringan lokal selalu memakai aturan BGN (4 jam, peringatan 60 menit).
 // Jaringan lain (testnet demo) memakai DEMO_BATAS_MENIT / DEMO_AMBANG_MENIT dari .env (bawaan 20 / 5 menit),
@@ -35,8 +35,11 @@ const chain = defineChain({ id: chainId, name: jaringan, nativeCurrency: { name:
 const dompet = createWalletClient({ chain, transport: http(RPC_URL, { retryCount: 0 }) });
 
 let admin;
-if (process.env.PRIVATE_KEY) {
-  const kunci = process.env.PRIVATE_KEY.startsWith('0x') ? process.env.PRIVATE_KEY : `0x${process.env.PRIVATE_KEY}`;
+// Kunci deployer testnet hanya dipakai di luar jaringan lokal, supaya .env yang sudah berisi kunci Sepolia
+// tidak mengganggu "npm run demo:start" (akun Hardhat lokal sudah terbuka dan punya saldo).
+const kunciDeployer = jaringan === 'lokal' ? '' : process.env.DEPLOYER_KEY || process.env.PRIVATE_KEY;
+if (kunciDeployer) {
+  const kunci = kunciDeployer.startsWith('0x') ? kunciDeployer : `0x${kunciDeployer}`;
   admin = privateKeyToAccount(kunci);                // transaksi ditandatangani lokal oleh viem
 } else {
   admin = getAddress((await dompet.getAddresses())[0]); // akun yang dikelola node lokal

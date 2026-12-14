@@ -10,6 +10,18 @@ export const ORGANISASI = [
   ['sdn05', 3, 'SDN Rawa Indah 05'], ['puskesmas', 4, 'Puskesmas Cakung'], ['dapurLain', 1, 'SPPG Pulo Gebang'],
 ];
 
+/** Petugas demo (urutan = akun node ke-1..7). ID petugas dipakai di layar Masuk (PIC-RI03-021 sama dengan prototype). */
+export const PETUGAS_DEMO = [
+  { id: 'SPPG-CB-007', org: 'dapur', nama: 'Rina' },
+  { id: 'KUR-MLC-012', org: 'mitra', nama: 'Budi' },
+  { id: 'KUR-MLC-015', org: 'mitra', nama: 'Rudi' },
+  { id: 'PIC-RI03-021', org: 'sdn03', nama: 'Sinta' },
+  { id: 'PIC-RI05-004', org: 'sdn05', nama: 'Dimas' },
+  { id: 'PKM-CKG-002', org: 'puskesmas', nama: 'dr. Andi' },
+  { id: 'SPPG-PG-003', org: 'dapurLain', nama: 'Yusuf' },
+];
+export const ADMIN_DEMO = { id: 'ADM-BGN-001', nama: 'Admin BGN' };
+
 /**
  * Isi kontrak yang baru di-deploy dengan data demo. Akun node (deterministik) dipakai sebagai petugas.
  * @param provider URL RPC (mis. http://127.0.0.1:8545) atau provider EIP-1193 (Ganache di browser)
@@ -19,7 +31,8 @@ export async function isiDataDemo(provider, alamat, abi) {
   const transport = typeof provider === 'string' ? http(provider, { retryCount: 0 }) : custom(provider, { retryCount: 0 });
   const publik = createPublicClient({ transport, pollingInterval: 100 });
   const dompet = createWalletClient({ transport });
-  const [admin, dapur, budi, rudi, sinta, dimas, andi, yusuf] = (await dompet.getAddresses()).map((a) => getAddress(a));
+  const akunNode = (await dompet.getAddresses()).map((a) => getAddress(a));
+  const [admin, dapur, budi, rudi, sinta, dimas] = akunNode;
   const rpc = (method, params = []) => publik.request({ method, params });
 
   /**
@@ -50,16 +63,8 @@ export async function isiDataDemo(provider, alamat, abi) {
     org[kunci] = Number(ev.OrganisasiDidaftarkan.id);
   }
 
-  // 2. Petugas. ID petugas dipakai di layar Masuk (PIC-RI03-021 sama dengan prototype).
-  const PETUGAS = [
-    { id: 'SPPG-CB-007', akun: dapur, org: 'dapur', nama: 'Rina' },
-    { id: 'KUR-MLC-012', akun: budi, org: 'mitra', nama: 'Budi' },
-    { id: 'KUR-MLC-015', akun: rudi, org: 'mitra', nama: 'Rudi' },
-    { id: 'PIC-RI03-021', akun: sinta, org: 'sdn03', nama: 'Sinta' },
-    { id: 'PIC-RI05-004', akun: dimas, org: 'sdn05', nama: 'Dimas' },
-    { id: 'PKM-CKG-002', akun: andi, org: 'puskesmas', nama: 'dr. Andi' },
-    { id: 'SPPG-PG-003', akun: yusuf, org: 'dapurLain', nama: 'Yusuf' },
-  ];
+  // 2. Petugas: akun node ke-1..7 sesuai urutan PETUGAS_DEMO.
+  const PETUGAS = PETUGAS_DEMO.map((p, i) => ({ ...p, akun: akunNode[i + 1] }));
   for (const p of PETUGAS) await tx(admin, 'daftarkanPetugas', p.akun, org[p.org], p.nama);
 
   // 3. Batch. Menit relatif terhadap awal skenario (menit 0 ≈ 05.55, menit 300 ≈ 10.55 di prototype).
@@ -96,7 +101,7 @@ export async function isiDataDemo(provider, alamat, abi) {
   const namaOrg = Object.fromEntries(ORGANISASI.map(([k, , n]) => [k, n]));
   const akunDemo = {
     catatan: 'Akun demo jaringan lokal (akun node deterministik). Jangan dipakai di jaringan publik.',
-    admin: { id: 'ADM-BGN-001', akun: admin, nama: 'Admin BGN' },
+    admin: { ...ADMIN_DEMO, akun: admin },
     petugas: PETUGAS.map((p) => ({ id: p.id, akun: p.akun, nama: p.nama, organisasiId: org[p.org], organisasi: namaOrg[p.org] })),
   };
   return { akunDemo, idBatch: [A, B, C, D, E, F].sort((x, y) => x - y) };

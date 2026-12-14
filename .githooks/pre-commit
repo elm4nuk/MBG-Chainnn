@@ -1,0 +1,3 @@
+#!/bin/sh
+# Aktifkan sekali per clone: git config core.hooksPath .githooks
+exec node scripts/cek-rahasia.js

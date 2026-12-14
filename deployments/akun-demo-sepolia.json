@@ -1,0 +1,54 @@
+{
+  "catatan": "Alamat publik akun demo testnet Sepolia. Kunci privatnya hanya ada di .env lokal dan Environment Variables Vercel.",
+  "jaringan": "sepolia",
+  "chainId": 11155111,
+  "deployer": {
+    "id": "ADM-BGN-001",
+    "nama": "Admin BGN",
+    "akun": "0x54ce158c1B648BC751ABf1e11c34a589f229a2A2"
+  },
+  "petugas": [
+    {
+      "id": "SPPG-CB-007",
+      "nama": "Rina",
+      "organisasi": "SPPG Cakung Barat",
+      "akun": "0x6b8822fF1f42416F4C171EBBa2E32B80de7637e9"
+    },
+    {
+      "id": "KUR-MLC-012",
+      "nama": "Budi",
+      "organisasi": "Mitra Logistik Cakung",
+      "akun": "0x8575002849B1fe6B24c2f830f5d729dF7C31197f"
+    },
+    {
+      "id": "KUR-MLC-015",
+      "nama": "Rudi",
+      "organisasi": "Mitra Logistik Cakung",
+      "akun": "0xc6955DB7C401F218cf3A7fb510BD7E8dae536FAC"
+    },
+    {
+      "id": "PIC-RI03-021",
+      "nama": "Sinta",
+      "organisasi": "SDN Rawa Indah 03",
+      "akun": "0xA5475b673bC46Bd749Dee37C26849764587AD10e"
+    },
+    {
+      "id": "PIC-RI05-004",
+      "nama": "Dimas",
+      "organisasi": "SDN Rawa Indah 05",
+      "akun": "0x4C17FC2B7BBAB12dFc6b51d0bC3B8425eED4FD44"
+    },
+    {
+      "id": "PKM-CKG-002",
+      "nama": "dr. Andi",
+      "organisasi": "Puskesmas Cakung",
+      "akun": "0xbe52E602036F887780A1c1bA206AbB6f8B1D6DEa"
+    },
+    {
+      "id": "SPPG-PG-003",
+      "nama": "Yusuf",
+      "organisasi": "SPPG Pulo Gebang",
+      "akun": "0x3033dE226B48aBa6f84c7527CeF439CB07c59502"
+    }
+  ]
+}
