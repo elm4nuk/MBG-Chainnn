@@ -28,6 +28,8 @@
     "test:e2e": "node scripts/uji-e2e.js",
     "testnet:akun": "node scripts/testnet-akun.js",
     "testnet:perkiraan": "node scripts/testnet-perkiraan.js",
+    "testnet:saldo": "node scripts/testnet-saldo.js",
+    "testnet:danai": "node scripts/testnet-danai.js",
     "cek:rahasia": "node scripts/cek-rahasia.js"
   },
   "dependencies": {

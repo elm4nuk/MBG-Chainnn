@@ -7,16 +7,17 @@
 //
 // Fungsi hitungPerkiraan() juga dipakai scripts/testnet-danai.js untuk menentukan target saldo tiap akun.
 import { network } from 'hardhat';
-import { createPublicClient, createWalletClient, custom, encodeDeployData, formatEther, formatGwei, getAddress, http } from 'viem';
+import { createPublicClient, createWalletClient, custom, encodeDeployData, formatEther, formatGwei, getAddress, parseGwei } from 'viem';
 import { fileURLToPath } from 'node:url';
 import { kompilasi } from './compile.js';
-import { bacaJson, muatEnv } from './util.js';
+import { bacaJson, muatEnv, sambungTestnet } from './util.js';
 import { argumenDeploy } from '../client/mbgchain.js';
 import { ADMIN_DEMO, PETUGAS_DEMO } from '../client/skenario-demo.js';
 import { isiDataTestnet } from '../client/skenario-testnet.js';
 
-export const RPC_SEPOLIA_PUBLIK = 'https://ethereum-sepolia-rpc.publicnode.com';
 export const CADANGAN = 2n;
+/** Setiap akun dibekali minimal gas untuk ±10 transaksi, walau di skenario hanya dipakai sekali (mis. Puskesmas). */
+export const GAS_MINIMUM_AKUN = 500_000;
 
 /** 50 transaksi demo = 10 alur lengkap (daftar, masak, ambil, terima, sajikan), dibagi rata ke dua dapur. */
 const ALUR_DEMO = [
@@ -67,11 +68,8 @@ export async function ukurGas() {
   return { gas, jumlahTxSeed: hasil.terkirim + 1, jumlahTxDemo: jumlahTx };
 }
 
-/** Harga gas Sepolia saat ini (wei per gas), dibaca dari RPC. */
-export async function hargaGasSepolia(rpcUrl) {
-  const publik = createPublicClient({ transport: http(rpcUrl, { retryCount: 2, timeout: 15_000 }) });
-  const chainId = await publik.getChainId();
-  if (chainId !== 11155111) throw new Error(`RPC ${new URL(rpcUrl).host} bukan Sepolia (chainId ${chainId}).`);
+/** Harga gas jaringan saat ini (wei per gas). */
+export async function hargaGas(publik) {
   const [blok, tip, riwayat] = await Promise.all([
     publik.getBlock(),
     publik.estimateMaxPriorityFeePerGas(),
@@ -84,8 +82,8 @@ export async function hargaGasSepolia(rpcUrl) {
 }
 
 /** Perkiraan lengkap: gas per akun × harga × cadangan. Hasil dalam wei (bigint). */
-export async function hitungPerkiraan(rpcUrl) {
-  const [{ gas, jumlahTxSeed, jumlahTxDemo }, h] = await Promise.all([ukurGas(), hargaGasSepolia(rpcUrl)]);
+export async function hitungPerkiraan(publik) {
+  const [{ gas, jumlahTxSeed, jumlahTxDemo }, h] = await Promise.all([ukurGas(), hargaGas(publik)]);
   const ids = [ADMIN_DEMO.id, ...PETUGAS_DEMO.map((p) => p.id)];
   const perAkun = Object.fromEntries(ids.map((id) => {
     const total = BigInt((gas.seed[id] || 0) + (gas.demo[id] || 0));
@@ -96,11 +94,26 @@ export async function hitungPerkiraan(rpcUrl) {
   return { perAkun, totalGas, totalWei, jumlahTxSeed, jumlahTxDemo, ...h };
 }
 
+/**
+ * Target saldo tiap akun untuk testnet:danai dan testnet:saldo (wei).
+ * Harga gas Sepolia bisa melonjak, jadi dipakai yang lebih tinggi antara harga sekarang dan harga acuan
+ * DEMO_HARGA_ACUAN_GWEI (bawaan 1 gwei), dikali cadangan 2×.
+ */
+export function targetSaldo(p) {
+  const acuan = parseGwei(process.env.DEMO_HARGA_ACUAN_GWEI || '1');
+  const harga = p.harga > acuan ? p.harga : acuan;
+  const target = Object.fromEntries(Object.entries(p.perAkun).map(([id, a]) => {
+    const gas = Math.max(a.gasSeed + a.gasDemo, GAS_MINIMUM_AKUN);
+    return [id, BigInt(gas) * harga * CADANGAN];
+  }));
+  return { target, harga };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   muatEnv();
-  const rpc = process.env.SEPOLIA_RPC_URL || RPC_SEPOLIA_PUBLIK;
-  console.log(`Mengukur gas di Hardhat lokal, lalu membaca harga gas dari ${new URL(rpc).host} …\n`);
-  const p = await hitungPerkiraan(rpc);
+  const t = await sambungTestnet();
+  console.log(`Mengukur gas di Hardhat lokal, lalu membaca harga gas dari ${t.host} …\n`);
+  const p = await hitungPerkiraan(t.publik);
   const alamat = bacaJson('deployments/akun-demo-sepolia.json');
   const alamatDari = (id) => (id === ADMIN_DEMO.id ? alamat?.deployer?.akun : alamat?.petugas?.find((x) => x.id === id)?.akun) || '(belum dibuat)';
   const eth = (wei) => Number(formatEther(wei)).toFixed(9);

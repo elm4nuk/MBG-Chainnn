@@ -66,3 +66,31 @@ export async function akunTestnet({ wajib = true } = {}) {
     petugas: Object.fromEntries(Object.entries(kunciPetugas).map(([id, k]) => [id, jadiAkun(id, k)])),
   };
 }
+
+export const RPC_SEPOLIA_PUBLIK = 'https://ethereum-sepolia-rpc.publicnode.com';
+
+/**
+ * Sambungan ke testnet untuk script testnet:* (RPC dari SEPOLIA_RPC_URL, kosong = RPC publik).
+ * Menolak jaringan selain Sepolia supaya kunci demo tidak pernah dipakai di mainnet.
+ * TESTNET_UJI_LOKAL=1 mengizinkan chain Hardhat lokal (1337/31337), hanya untuk menguji script ini.
+ * URL tidak pernah dicetak utuh karena bisa berisi API key; yang ditampilkan hanya host-nya.
+ */
+export async function sambungTestnet() {
+  const { createPublicClient, createWalletClient, defineChain, http } = await import('viem');
+  const { sepolia } = await import('viem/chains');
+  const url = process.env.SEPOLIA_RPC_URL || RPC_SEPOLIA_PUBLIK;
+  const transport = http(url, { retryCount: 2, timeout: 20_000 });
+  const publik = createPublicClient({ transport, pollingInterval: 2_000 });
+  const chainId = await publik.getChainId();
+  const lokal = (chainId === 1337 || chainId === 31337) && process.env.TESTNET_UJI_LOKAL === '1';
+  if (chainId !== sepolia.id && !lokal) throw new Error(`RPC ${new URL(url).host} bukan Sepolia (chainId ${chainId}). Periksa SEPOLIA_RPC_URL di .env.`);
+  const chain = lokal
+    ? defineChain({ id: chainId, name: 'lokal', nativeCurrency: sepolia.nativeCurrency, rpcUrls: { default: { http: [url] } } })
+    : sepolia;
+  if (lokal) publik.chain = chain;
+  return {
+    publik, dompet: createWalletClient({ chain, transport }), chain, chainId,
+    host: new URL(url).host, publikRpc: !process.env.SEPOLIA_RPC_URL,
+    etherscan: (alamat) => (lokal ? '' : `https://sepolia.etherscan.io/address/${alamat}`),
+  };
+}
