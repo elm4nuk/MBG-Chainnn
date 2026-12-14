@@ -8,8 +8,6 @@ import { fileURLToPath } from 'node:url';
 import { akunTestnet, muatEnv, sambungTestnet } from './util.js';
 import { bacaSaldo, cetakTabel, eth } from './testnet-saldo.js';
 
-const GAS_TRANSFER = 21_000n;
-
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   muatEnv();
   const coba = process.argv.includes('--coba');
@@ -28,8 +26,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(0);
   }
 
-  // 2. Deployer menyisakan targetnya sendiri + biaya transfer. Kalau saldo kurang, kiriman dikecilkan merata.
-  const biayaTransfer = BigInt(kiriman.length) * GAS_TRANSFER * hasil.perkiraan.harga * 2n;
+  // 2. Gas transfer ditanyakan ke jaringan, jangan angka tetap 21.000: dengan aturan gas Sepolia terbaru, mengirim ETH
+  //    ke akun yang belum pernah dipakai butuh ±207.000 gas (membuat akun baru), ke akun lama hanya ±12.000.
+  for (const k of kiriman) {
+    const est = await t.publik.estimateGas({ account: deployer.akun.address, to: k.akun.address, value: k.jumlah });
+    k.gas = (est * 12n) / 10n;
+  }
+  // Deployer menyisakan targetnya sendiri + biaya transfer. Kalau saldo kurang, kiriman dikecilkan merata.
+  const biayaTransfer = kiriman.reduce((s, k) => s + k.gas, 0n) * hasil.perkiraan.harga * 2n;
   const tersedia = deployer.saldo - deployer.target - biayaTransfer;
   const butuh = kiriman.reduce((s, k) => s + k.jumlah, 0n);
   if (tersedia <= 0n) {
@@ -40,7 +44,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   if (tersedia < butuh) {
     console.log(`⚠ Saldo deployer hanya cukup untuk ${(Number((tersedia * 1000n) / butuh) / 10).toFixed(1)}% kebutuhan. Kiriman dikecilkan merata.`);
-    kiriman = kiriman.map((k) => ({ ...k, jumlah: (k.jumlah * tersedia) / butuh }));
+    kiriman = kiriman.map((k) => ({ ...k, jumlah: (k.jumlah * tersedia) / butuh })); // gas transfer tidak bergantung pada jumlah
   }
 
   console.log(`${coba ? 'Rencana' : 'Mengirim'} dari deployer ${deployer.akun.address} (saldo ${eth(deployer.saldo)} ETH):`);
@@ -51,7 +55,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let nonce = await t.publik.getTransactionCount({ address: deployer.akun.address, blockTag: 'pending' });
   const terkirim = [];
   for (const k of kiriman) {
-    const hash = await t.dompet.sendTransaction({ account: akun.admin, to: k.akun.address, value: k.jumlah, gas: GAS_TRANSFER, nonce: nonce++ });
+    const hash = await t.dompet.sendTransaction({ account: akun.admin, to: k.akun.address, value: k.jumlah, gas: k.gas, nonce: nonce++ });
     terkirim.push({ ...k, hash });
     console.log(`  tx ${k.id}: ${hash}`);
   }
@@ -59,6 +63,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const receipt = await Promise.all(terkirim.map((k) => t.publik.waitForTransactionReceipt({ hash: k.hash, timeout: 180_000 })));
   const gagal = receipt.filter((r) => r.status !== 'success');
   if (gagal.length) {
+    for (const r of gagal) console.error(`  gagal: ${r.transactionHash} (gas terpakai ${r.gasUsed})`);
     console.error(`✗ ${gagal.length} transaksi gagal. Jalankan ulang perintah ini; akun yang sudah terisi akan dilewati.`);
     process.exit(1);
   }

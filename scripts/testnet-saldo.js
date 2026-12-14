@@ -7,11 +7,11 @@ import { ADMIN_DEMO, PETUGAS_DEMO } from '../client/skenario-demo.js';
 import { akunTestnet, muatEnv, sambungTestnet } from './util.js';
 import { hitungPerkiraan, targetSaldo } from './testnet-perkiraan.js';
 
-const RATA_GAS_TX = 60_000n; // rata-rata gas satu aksi petugas (lihat tabel gas di README)
+const RATA_GAS_TX = 60_000; // rata-rata gas satu aksi petugas dengan aturan gas lama (lihat tabel gas di README)
 
 /** Daftar akun + saldo + target. Dipakai juga oleh testnet:danai. */
 export async function bacaSaldo(t, akun) {
-  const perkiraan = await hitungPerkiraan(t.publik);
+  const perkiraan = await hitungPerkiraan(t.publik, { dari: akun.admin.address });
   const { target, harga } = targetSaldo(perkiraan);
   const daftar = [
     { id: ADMIN_DEMO.id, nama: ADMIN_DEMO.nama, akun: akun.admin },
@@ -29,7 +29,7 @@ export function cetakTabel({ daftar, harga, perkiraan }, t) {
   console.log('Akun           Nama        Saldo (ETH)   Target (ETH)   Sisa ±tx   Status');
   for (const d of daftar) {
     const status = d.saldo === 0n ? '✗ kosong' : d.saldo >= d.target ? '✔ cukup' : '⚠ di bawah target';
-    const sisaTx = perkiraan.harga > 0n ? d.saldo / (perkiraan.harga * RATA_GAS_TX) : 0n;
+    const sisaTx = perkiraan.harga > 0n ? d.saldo / (perkiraan.harga * BigInt(Math.ceil(RATA_GAS_TX * perkiraan.faktor))) : 0n;
     console.log(`${d.id.padEnd(13)} ${d.nama.padEnd(10)} ${eth(d.saldo).padStart(12)}   ${eth(d.target).padStart(12)}   ${String(sisaTx).padStart(8)}   ${status}`);
   }
   const deployer = daftar[0];
