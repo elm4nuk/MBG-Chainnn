@@ -107,10 +107,18 @@ export function terjemahkanError(e, abi) {
 export class MBGChainClient {
   /**
    * @param transport transport viem (http untuk URL RPC, custom untuk provider EIP-1193)
-   * @param deployment isi deployments/<jaringan>.json ({ address, abi, ... })
+   * @param deployment isi deployments/<jaringan>.json ({ address, abi, blockNumber?, chainId?, ... })
+   *   blockNumber = blok deploy: event dibaca mulai dari sini, bukan dari blok 0.
+   *   potonganLog = rentang blok maksimum per eth_getLogs (bawaan 5.000; dibagi dua otomatis kalau RPC menolak).
    */
   constructor(transport, deployment) {
-    this.publik = createPublicClient({ transport, pollingInterval: 250 });
+    // Jaringan lokal (Hardhat/Ganache) cepat, jadi receipt dicek tiap 250 ms. Testnet (±12 detik per blok, RPC
+    // berbayar/terbatas) cukup tiap 2,5 detik.
+    const lokal = !deployment.chainId || [1337, 31337].includes(Number(deployment.chainId));
+    this.publik = createPublicClient({ transport, pollingInterval: deployment.pollingInterval ?? (lokal ? 250 : 2_500) });
+    this._blokAwal = BigInt(deployment.blockNumber || 0);
+    this._potongan = BigInt(deployment.potonganLog || 5_000);
+    this._log = { sampai: this._blokAwal - 1n, daftar: [], proses: null }; // cache event kontrak (per sesi)
     this.dompet = createWalletClient({ transport });
     this.alamat = getAddress(deployment.address);
     this.abi = deployment.abi;
@@ -401,10 +409,43 @@ export class MBGChainClient {
     return hasil;
   }
 
-  _event(eventName, args) {
-    return this._jalankan(() => this.publik.getContractEvents({
-      address: this.alamat, abi: this.abi, eventName, args, fromBlock: 0n, toBlock: 'latest',
-    }));
+  /**
+   * Event kontrak (semua, atau satu nama dengan filter args), dari blok deploy sampai blok terbaru.
+   * Event disimpan di cache per sesi: pemanggilan berikutnya hanya mengambil blok yang belum dibaca. Rentang diambil
+   * per potongan; kalau RPC menolak (banyak RPC publik membatasi rentang eth_getLogs), potongan dibagi dua.
+   */
+  async _event(eventName, args) {
+    await this._jalankan(() => this._segarkanLog());
+    const cocok = (nilai, harus) => (typeof nilai === 'string' ? sama(nilai, harus) : String(nilai) === String(harus));
+    return this._log.daftar.filter((e) => (!eventName || e.eventName === eventName)
+      && Object.entries(args || {}).every(([k, v]) => cocok(e.args?.[k], v)));
+  }
+
+  _segarkanLog() {
+    // Dua halaman yang meminta bersamaan memakai satu pengambilan yang sama.
+    this._log.proses ||= (async () => {
+      try {
+        const terbaru = await this.publik.getBlockNumber({ cacheTime: 0 });
+        let dari = this._log.sampai + 1n;
+        let potongan = this._potongan;
+        while (dari <= terbaru) {
+          const sampai = dari + potongan - 1n < terbaru ? dari + potongan - 1n : terbaru;
+          let logs;
+          try {
+            logs = await this.publik.getLogs({ address: this.alamat, fromBlock: dari, toBlock: sampai });
+          } catch (e) {
+            if (potongan > 1n && !(e instanceof HttpRequestError || e instanceof TimeoutError)) { potongan /= 2n; continue; }
+            throw e;
+          }
+          this._log.daftar.push(...parseEventLogs({ abi: this.abi, logs }));
+          this._log.sampai = sampai;
+          dari = sampai + 1n;
+        }
+      } finally {
+        this._log.proses = null;
+      }
+    })();
+    return this._log.proses;
   }
 
   async _jalankan(fn) {
