@@ -77,8 +77,17 @@ function argumenBernama(abi, namaError, args = []) {
   return Object.fromEntries(masukan.map((m, i) => [m.name || String(i), typeof args[i] === 'bigint' ? Number(args[i]) : args[i]]));
 }
 
+/**
+ * Error dari relayer demo testnet (server/relayer.js) berbentuk "[Kode] pesan Bahasa Indonesia".
+ * Kode jaringan (bisa dicoba lagi) dibedakan dari penolakan aturan demo.
+ */
+const GALAT_RELAYER = /\[(SaldoDemoHabis|TerlaluBanyakPermintaan|KodeDemoSalah|DitolakRelayer|BukanAkunDemo|AkunBacaSaja|MetodeDilarang|JaringanHulu|RelayerBelumSiap|JaringanSalah)\]\s*([^"\n\\]*)/;
+const RELAYER_JARINGAN = new Set(['TerlaluBanyakPermintaan', 'JaringanHulu', 'RelayerBelumSiap']);
+
 export function terjemahkanError(e, abi) {
   if (e instanceof KesalahanMBG) return e;
+  const relayer = GALAT_RELAYER.exec(e instanceof BaseError ? `${e.shortMessage} ${e.details} ${e.message}` : String(e?.message || e));
+  if (relayer) return new KesalahanMBG(RELAYER_JARINGAN.has(relayer[1]) ? 'jaringan' : 'ditolak', relayer[1], relayer[2].trim());
   if (e instanceof BaseError) {
     const tolak = e.walk((x) => x instanceof ContractFunctionRevertedError);
     const nama = tolak?.data?.errorName;

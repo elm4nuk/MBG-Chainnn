@@ -33,6 +33,9 @@
     "testnet:deploy": "npm run compile && node scripts/deploy.js --testnet",
     "testnet:verify": "node scripts/testnet-verify.js",
     "testnet:seed": "node scripts/testnet-seed.js",
+    "testnet:dev": "npm run dev -w frontend -- --mode testnet",
+    "testnet:build": "npm run build -w frontend -- --mode testnet",
+    "testnet:preview": "npm run preview -w frontend -- --mode testnet",
     "cek:rahasia": "node scripts/cek-rahasia.js"
   },
   "dependencies": {
