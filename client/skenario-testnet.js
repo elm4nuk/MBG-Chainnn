@@ -44,9 +44,11 @@ const KETERANGAN_INSIDEN = {
  * @param o.dompet  viem wallet client (transport yang sama)
  * @param o.akun    { admin, petugas: { 'SPPG-CB-007': akun, … } }. Akun = alamat (node lokal) atau LocalAccount (kunci).
  * @param o.kabar   (pesan) => void, untuk progres
+ * @param o.coba    true = hanya susun daftar transaksi yang belum ada, tidak mengirim apa pun
  * @returns {{ akunDemo, gasPerAkun: Record<string, number>, idBatch: number[], terkirim: number }}
+ *          atau, kalau coba: {{ rencana: { idAkun, fungsi, ket }[] }}
  */
-export async function isiDataTestnet({ publik, dompet, alamat, abi, akun, kabar = () => {} }) {
+export async function isiDataTestnet({ publik, dompet, alamat, abi, akun, kabar = () => {}, coba = false }) {
   const alamatDari = (a) => getAddress(typeof a === 'string' ? a : a.address);
   const baca = (functionName, ...args) => publik.readContract({ address: alamat, abi, functionName, args });
   const akunPetugas = (id) => {
@@ -102,6 +104,8 @@ export async function isiDataTestnet({ publik, dompet, alamat, abi, akun, kabar 
       tambah(pelapor, akunPetugas(pelapor), 'laporkanInsiden', [id, KETERANGAN_INSIDEN[pelapor]], `${kode} laporan insiden`);
     }
   }
+
+  if (coba) return { rencana: rencana.map(({ idAkun, akun: a, fungsi, ket }) => ({ idAkun, alamat: alamatDari(a), fungsi, ket })) };
 
   // ---------------------------------------------------------------- 2. Kirim berurutan, tunggu tercatat satu per satu
   const gasPerAkun = {};

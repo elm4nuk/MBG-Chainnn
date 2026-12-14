@@ -58,6 +58,22 @@ describe('Skenario seed testnet (bisa dilanjutkan)', function () {
     assert.equal(await publik.readContract({ address: alamat, abi: artefak.abi, functionName: 'jumlahBatch' }), 7n);
   });
 
+  it('mode coba hanya menyusun rencana, tidak mengirim transaksi', async function () {
+    const alamat = await pasang();
+    const blokAwal = await publik.getBlockNumber();
+    const { rencana } = await isiDataTestnet({ publik, dompet, alamat, abi: artefak.abi, akun, coba: true });
+    assert.equal(rencana.length, 36);
+    assert.equal(await publik.getBlockNumber(), blokAwal, 'tidak ada blok baru');
+    assert.equal(await publik.readContract({ address: alamat, abi: artefak.abi, functionName: 'jumlahOrganisasi' }), 0);
+    assert.deepEqual(Object.keys(rencana[0]).sort(), ['alamat', 'fungsi', 'idAkun', 'ket']);
+
+    // Setelah seed terputus, coba hanya menampilkan sisa transaksinya.
+    let n = 0;
+    await assert.rejects(isi(alamat, () => { if (++n > 10) throw new Error('putus'); }), /putus/);
+    const sisa = await isiDataTestnet({ publik, dompet, alamat, abi: artefak.abi, akun, coba: true });
+    assert.equal(sisa.rencana.length, 36 - 10);
+  });
+
   it('berhenti kalau kontrak sudah berisi batch yang bukan dari seed', async function () {
     const alamat = await pasang();
     let n = 0;

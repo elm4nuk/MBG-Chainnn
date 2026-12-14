@@ -165,10 +165,11 @@ Semua kunci hanya disimpan di `.env`, yang diabaikan git dan tidak pernah diceta
 4. `npm run testnet:danai` membagi ETH dari deployer ke akun petugas sampai cukup. `npm run testnet:saldo` menampilkan saldo semua akun.
 5. `npm run testnet:deploy` mengompilasi dan men-deploy kontrak, lalu memperbarui `deployments/sepolia.json` dan `frontend/public/kontrak-sepolia.json`.
 6. `npm run testnet:verify` mengirim source code ke Etherscan untuk diverifikasi. Kontrak yang baru di-deploy kadang perlu ditunggu sebentar, dan script ini otomatis mencoba lagi.
+7. `npm run testnet:seed` mengisi data demo: 6 organisasi, 7 petugas, dan 7 batch dalam berbagai status (Terdaftar, Selesai masak, Dalam perjalanan, Diterima, Disajikan, Ditolak, ada laporan insiden). Totalnya 36 transaksi, ±10–15 menit di Sepolia. Setiap transaksi ditampilkan beserta link Etherscan-nya. Pakai `-- --coba` untuk melihat rencananya saja tanpa mengirim. Alamat akun login ditulis ke `frontend/public/akun-demo-sepolia.json` (tanpa kunci).
 
 Kontrak lama **tidak hilang** setelah deploy ulang, karena blockchain tidak bisa dihapus. Kontrak itu tetap ada di alamat lamanya, hanya tidak dipakai aplikasi lagi.
 
-Data demo (organisasi, petugas, batch) di Sepolia **belum diisi**: script `testnet:seed` masih menyusul. `seed.js` yang ada sekarang hanya untuk jaringan lokal.
+`testnet:seed` **bisa dilanjutkan**. Kalau terputus (RPC macet, saldo habis), jalankan ulang: script membaca isi kontrak dulu, lalu hanya mengirim transaksi yang belum tercatat. Jam di testnet tidak bisa dimajukan, jadi batch B-0002 (status Diterima) baru berubah menjadi contoh "lewat batas" ±20 menit setelah seed. `seed.js` biasa hanya untuk jaringan lokal.
 
 ## CI (GitHub Actions)
 

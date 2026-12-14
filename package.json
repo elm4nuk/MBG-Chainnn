@@ -32,6 +32,7 @@
     "testnet:danai": "node scripts/testnet-danai.js",
     "testnet:deploy": "npm run compile && node scripts/deploy.js --testnet",
     "testnet:verify": "node scripts/testnet-verify.js",
+    "testnet:seed": "node scripts/testnet-seed.js",
     "cek:rahasia": "node scripts/cek-rahasia.js"
   },
   "dependencies": {
