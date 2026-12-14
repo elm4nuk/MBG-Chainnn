@@ -9,9 +9,10 @@ const NAMA = 'MBGChain';
 const EVM_VERSION = 'paris'; // aman untuk Hardhat node, Ganache (demo browser), dan testnet Sepolia
 const OPTIMIZER = { enabled: true, runs: 200 }; // ikut disimpan di artefak: verifikasi Etherscan harus memakai setelan yang sama
 
-export function kompilasi() {
+/** Input "Standard JSON" solc. Dipakai juga untuk verifikasi Etherscan (scripts/testnet-verify.js), jadi setelannya pasti sama. */
+export function inputStandar() {
   const sumber = fs.readFileSync(path.join(ROOT, 'contracts', `${NAMA}.sol`), 'utf8');
-  const input = {
+  return {
     language: 'Solidity',
     sources: { [`${NAMA}.sol`]: { content: sumber } },
     settings: {
@@ -20,6 +21,10 @@ export function kompilasi() {
       outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object', 'evm.deployedBytecode.object'] } },
     },
   };
+}
+
+export function kompilasi() {
+  const input = inputStandar();
   const hasil = JSON.parse(solc.compile(JSON.stringify(input)));
   const pesan = hasil.errors || [];
   for (const p of pesan) (p.severity === 'error' ? console.error : console.warn)(p.formattedMessage);

@@ -31,6 +31,7 @@
     "testnet:saldo": "node scripts/testnet-saldo.js",
     "testnet:danai": "node scripts/testnet-danai.js",
     "testnet:deploy": "npm run compile && node scripts/deploy.js --testnet",
+    "testnet:verify": "node scripts/testnet-verify.js",
     "cek:rahasia": "node scripts/cek-rahasia.js"
   },
   "dependencies": {
