@@ -16,7 +16,7 @@ Tugas DTSC6018001 Prototyping Blockchain Project (BINUS, Kelompok 1). Targetnya:
 
 ## 3. Kondisi repo yang relevan (sudah dicek)
 - Frontend memanggil blockchain lewat `${origin}/rpc` (`frontend/src/lib/sesi.jsx`), lalu membaca `/kontrak.json` dan `/akun-demo.json` dari `frontend/public/`.
-- `client/mbgchain.js` memakai viem `custom` transport + **alamat akun** (bukan kunci privat), jadi transaksi dikirim sebagai `eth_sendTransaction` dan **node yang menandatangani**. Di lokal, `/rpc` adalah proxy Vite ke Hardhat yang akunnya terbuka. **Di Vercel, `/rpc` belum ada.**
+- `client/mbgchain.js` memakai viem `custom` transport + **alamat akun** (bukan kunci privat), jadi transaksi dikirim sebagai `eth_sendTransaction` dan **node yang menandatangani**. Di lokal, `/rpc` adalah proxy Vite ke Hardhat yang akunnya terbuka. Di Vercel, `/rpc` dilayani relayer demo `api/rpc.js` → `server/relayer.js` (lihat `docs/VERCEL-ENV.md`).
 - `scripts/deploy.js` sudah mendukung `RPC_URL` + `PRIVATE_KEY` dan memberi nama jaringan `sepolia` untuk chainId 11155111, tapi `frontend/public/kontrak.json` hanya ditulis untuk jaringan lokal.
 - `contracts/MBGChain.sol`: `BATAS_KONSUMSI = 4 hours` dan `AMBANG_PERINGATAN = 1 hours` adalah `constant`. Di testnet **waktu tidak bisa dimajukan** (`evm_increaseTime` hanya ada di chain lokal), jadi kondisi "mendekati batas" dan "lewat batas" baru muncul setelah menunggu 3–4 jam sungguhan.
 - `client/mbgchain.js` → `_event()` membaca event dengan `fromBlock: 0n`. Di Sepolia ini lambat atau ditolak RPC (banyak RPC membatasi rentang blok `eth_getLogs`).

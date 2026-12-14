@@ -36,6 +36,7 @@
     "testnet:dev": "npm run dev -w frontend -- --mode testnet",
     "testnet:build": "npm run build -w frontend -- --mode testnet",
     "testnet:preview": "npm run preview -w frontend -- --mode testnet",
+    "testnet:cek": "node scripts/testnet-cek.js",
     "cek:rahasia": "node scripts/cek-rahasia.js"
   },
   "dependencies": {

@@ -153,6 +153,20 @@ Kontrak `MBGChain` sudah berjalan di testnet publik **Sepolia** (chainId 1115511
 
 > **Kenapa 20 menit, bukan 4 jam?** Aturan asli BGN adalah 4 jam. Di testnet, batasnya sengaja dipercepat lewat `DEMO_BATAS_MENIT` / `DEMO_AMBANG_MENIT` supaya status "mendekati batas" dan "lewat batas" bisa terlihat selama presentasi. Jaringan lokal (`npm run chain`) tetap memakai 4 jam.
 
+### Coba online (Vercel)
+
+**https://mbg-chainnn.vercel.app/**: siapa pun bisa mencoba dari HP/laptop tanpa MetaMask dan tanpa Sepolia ETH. Panduan untuk teman sekelas dan dosen (akun demo + misi 5 menit) ada di [docs/CARA-MENCOBA.md](docs/CARA-MENCOBA.md).
+
+Cara kerjanya: frontend React statis memanggil `/rpc`, yang dilayani Vercel Function [`api/rpc.js`](api/rpc.js), yaitu **relayer demo** ([`server/relayer.js`](server/relayer.js)). Relayer meneruskan permintaan baca ke RPC Sepolia, dan menandatangani transaksi akun petugas demo **di server** dengan kunci dari Environment Variables Vercel. Kuncinya tidak pernah sampai ke browser. Relayer hanya mau mengirim transaksi ke kontrak MBGChain, tanpa ETH, untuk fungsi yang ada di ABI, dari 7 akun petugas (kunci admin tidak dipasang), dengan batas saldo dan rate limit per IP. Setup dashboard Vercel dan diagram alurnya ada di [docs/VERCEL-ENV.md](docs/VERCEL-ENV.md).
+
+| Perintah | Fungsi |
+|---|---|
+| `npm run testnet:dev` | Aplikasi mode testnet di laptop. `/rpc` dilayani relayer yang sama (kunci dari `.env`) |
+| `npm run testnet:build` / `testnet:preview` | Build yang dipakai Vercel / mencobanya di laptop |
+| `npm run testnet:cek -- <URL>` | Cek hijau/merah: halaman, file kontrak, relayer, baca kontrak. Tambah `--tulis` untuk 1 transaksi uji |
+
+Di mode testnet, event kontrak dibaca mulai blok deploy per potongan (bukan `fromBlock: 0`) dan di-cache. Setiap hash transaksi dan alamat kontrak menaut ke Sepolia Etherscan, dan pita di atas halaman menjelaskan bahwa batas waktu dipercepat.
+
 Data lengkap deployment ada di [`deployments/sepolia.json`](deployments/sepolia.json). Versi publik untuk frontend (alamat, ABI, batas) ada di [`frontend/public/kontrak-sepolia.json`](frontend/public/kontrak-sepolia.json). Keduanya tidak berisi rahasia.
 
 ### Deploy ulang ke Sepolia
