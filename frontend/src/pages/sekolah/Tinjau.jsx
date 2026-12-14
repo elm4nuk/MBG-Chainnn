@@ -1,6 +1,7 @@
 // Tinjau sebelum mencatat (Figma 06, 10, 14) dan keadaan gagal jaringan + coba lagi (Figma 18).
 // Selama transaksi diproses layar ini tetap tampil dengan tombol terkunci: sukses baru diumumkan setelah receipt.
-import { ALASAN, durasi, jam, pendek } from '../../lib/format.js';
+import { ALASAN, diTestnet, durasi, jam, pendek } from '../../lib/format.js';
+import { useSesi } from '../../lib/sesi.jsx';
 import { AppBar, BilahAksi, Gambar, Halaman, Pesan } from '../../components/ui.jsx';
 import { ikonKoneksiPutus, ikonPerisai, ikonTinjauSajikan, ikonTinjauSajikanToska, ikonTinjauTerima, ikonTinjauTolak } from '../../components/aset.js';
 
@@ -12,6 +13,7 @@ const TEKS = {
 const IKON = { terima: ikonTinjauTerima, sajikan: ikonTinjauSajikan, tolak: ikonTinjauTolak };
 
 export default function Tinjau({ alur, b, k, n, alasan, catatan, pencatat, tx, onKonfirmasi, onCoba, onUbah }) {
+  const { kontrak } = useSesi();
   const t = TEKS[alur];
   const sibuk = tx?.tahap === 'memeriksa' || tx?.tahap === 'menunggu';
   const putus = tx?.tahap === 'gagal';
@@ -19,7 +21,7 @@ export default function Tinjau({ alur, b, k, n, alasan, catatan, pencatat, tx, o
   const kurang = alur === 'terima' ? b.porsi - n : 0;
   const waktu = lewat ? `${jam(k.batas)} · lewat ${durasi(k.lewat)}` : `${jam(k.batas)} · sisa ${durasi(k.sisa)}`;
   const status = tx?.tahap === 'memeriksa' ? 'Memeriksa aturan smart contract…'
-    : tx?.tahap === 'menunggu' ? `Transaksi ${pendek(tx.txHash, 6, 4)} dikirim. Menunggu konfirmasi blok…` : '';
+    : tx?.tahap === 'menunggu' ? `Transaksi ${pendek(tx.txHash, 6, 4)} dikirim. Menunggu konfirmasi blok${diTestnet(kontrak) ? ' Sepolia (±15–30 detik)' : ''}…` : '';
 
   return (
     <Halaman>

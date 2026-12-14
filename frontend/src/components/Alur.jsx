@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useSesi } from '../lib/sesi.jsx';
 import { angkaID, jamDetik, pendek, tanggal } from '../lib/format.js';
-import { Gambar, useToast } from './ui.jsx';
+import { Gambar, useToast, TautanEtherscan } from './ui.jsx';
 import { hasilLingkarSukses, hasilLingkarTolak, ikonBuktiPerisai, ikonResponsInfo, ikonSalin } from './aset.js';
 
 /**
@@ -53,7 +53,7 @@ export function KartuBukti({ bukti, pencatat }) {
         <div>
           <dt>Hash</dt>
           <dd>
-            <span className="mono" title={bukti.txHash}>{pendek(bukti.txHash, 6, 5)}</span>
+            <TautanEtherscan nilai={bukti.txHash}><span className="mono" title={bukti.txHash}>{pendek(bukti.txHash, 6, 5)}</span></TautanEtherscan>
             <button type="button" className="salin" aria-label="Salin hash transaksi" onClick={salin}><Gambar src={ikonSalin} w={14} /></button>
           </dd>
         </div>

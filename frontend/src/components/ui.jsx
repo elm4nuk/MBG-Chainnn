@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useSesi } from '../lib/sesi.jsx';
-import { KELAYAKAN, NADA_KELAYAKAN, durasi, durasiBesar, jam, kelayakan, namaDepan, sapaan, sebutanPeran, statusBatch, tanggal, teksBatas } from '../lib/format.js';
+import { KELAYAKAN, NADA_KELAYAKAN, durasi, durasiBesar, jam, kelayakan, namaDepan, sapaan, sebutanPeran, statusBatch, tanggal, teksBatas, diTestnet, urlEtherscan } from '../lib/format.js';
 import {
   badgeAman, badgeDisajikan, badgeDitolak, badgeLewat, badgeMendekati, badgePerjalanan, kembaliGelap, kembaliTerang,
   penandaAktif, penandaAktifMerah, penandaSelesai, stepperTambah52Nonaktif, stepperTambah56,
@@ -432,5 +432,33 @@ export function useKelayakan() {
 export function InfoJaringan() {
   const { kontrak } = useSesi();
   if (!kontrak) return null;
-  return <p className="net">MBG-Chain {kontrak.jaringan} · chainId {kontrak.chainId} · kontrak {kontrak.address.slice(0, 6)}…{kontrak.address.slice(-4)}</p>;
+  return (
+    <p className="net">MBG-Chain {kontrak.jaringan} · chainId {kontrak.chainId} · kontrak{' '}
+      <TautanEtherscan jenis="alamat" nilai={kontrak.address}>{kontrak.address.slice(0, 6)}…{kontrak.address.slice(-4)}</TautanEtherscan>
+    </p>
+  );
+}
+
+/** Tautan ke Sepolia Etherscan (tab baru). Di jaringan lokal hanya menampilkan isinya tanpa tautan. */
+export function TautanEtherscan({ jenis = 'tx', nilai, label, children }) {
+  const { kontrak } = useSesi();
+  const url = urlEtherscan(kontrak, jenis, nilai);
+  if (!url) return children ?? null;
+  return (
+    <a className="tautan-etherscan" href={url} target="_blank" rel="noopener noreferrer"
+      aria-label={label || (jenis === 'tx' ? 'Lihat transaksi di Etherscan (tab baru)' : 'Lihat kontrak di Etherscan (tab baru)')}>
+      {children ?? 'Lihat di Etherscan'}
+    </a>
+  );
+}
+
+/** Pita kecil di semua halaman mode testnet: jujur bahwa batas waktu dipercepat (angka dibaca dari kontrak). */
+export function BannerTestnet() {
+  const { kontrak } = useSesi();
+  if (!diTestnet(kontrak)) return null;
+  return (
+    <p className="pita-testnet" role="note">
+      <Ikon n="info" /><span>Demo di testnet Sepolia · batas konsumsi dipercepat jadi <b>{teksBatas()}</b> (aturan asli BGN 4 jam)</span>
+    </p>
+  );
 }

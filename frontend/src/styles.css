@@ -672,3 +672,10 @@ input.invalid,textarea.invalid,[aria-invalid="true"]:not(.kode-input input){bord
   .label-qr,.label-qr *{visibility:visible}
   .label-qr{position:absolute;left:0;top:0;width:12cm}
 }
+
+/* ------------------------------------------------------------------ demo testnet Sepolia */
+.pita-testnet{display:flex;gap:8px;align-items:flex-start;margin:0;padding:8px 16px;background:var(--pend-bg);color:#1E3A8A;font-size:12.5px;font-weight:700;line-height:17px}
+.pita-testnet svg{width:16px;height:16px;flex:none;margin-top:1px;color:var(--pend)}
+.pita-testnet b{font-weight:900}
+.tautan-etherscan{color:var(--primary);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.tautan-etherscan .mono{color:inherit}

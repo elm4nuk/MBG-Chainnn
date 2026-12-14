@@ -99,3 +99,8 @@ export function kodeDariTeks(teks) {
   const m = String(teks || '').trim().match(/B-?(\d{1,6})\s*$/i) || String(teks || '').match(/verifikasi\/B-?(\d{1,6})/i);
   return m ? `B-${m[1].padStart(4, '0')}` : null;
 }
+
+/** Demo testnet Sepolia? (kontrak-sepolia.json). Dipakai untuk teks waktu tunggu dan tautan Etherscan. */
+export const diTestnet = (kontrak) => Number(kontrak?.chainId) === 11155111;
+/** Tautan Etherscan untuk tx atau alamat; string kosong di jaringan lokal / demo browser. */
+export const urlEtherscan = (kontrak, jenis, nilai) => (diTestnet(kontrak) && nilai ? `https://sepolia.etherscan.io/${jenis === 'tx' ? 'tx' : 'address'}/${nilai}` : '');

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useMuat, useSesi } from '../lib/sesi.jsx';
 import { jamDetik, pendek } from '../lib/format.js';
-import { Ikon, Pesan, Skeleton, useToast } from './ui.jsx';
+import { Ikon, Pesan, Skeleton, TautanEtherscan, useToast } from './ui.jsx';
 
 export const NAMA_EVENT = {
   BatchDidaftarkan: 'Didaftarkan dapur',
@@ -51,7 +51,7 @@ export function BuktiBlockchain({ jejak }) {
               {e.event === 'InsidenDilaporkan' && <span>{e.data.keterangan}</span>}
               <span className="bukti-tx">
                 <span className="angka">Blok #{e.blok}</span>
-                <span>tx <span className="mono" title={e.txHash}>{pendek(e.txHash, 10, 6)}</span></span>
+                <span>tx <TautanEtherscan nilai={e.txHash}><span className="mono" title={e.txHash}>{pendek(e.txHash, 10, 6)}</span></TautanEtherscan></span>
                 <button type="button" className="salin" aria-label={`Salin hash transaksi ${NAMA_EVENT[e.event] || e.event}`} onClick={() => salin(e.txHash)}><Ikon n="copy" /></button>
               </span>
             </div>

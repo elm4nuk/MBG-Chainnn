@@ -3,7 +3,7 @@
 // hanya komposisi yang berubah sesuai lebar layar.
 import { Link, useLocation } from 'react-router-dom';
 import { useSesi } from '../lib/sesi.jsx';
-import { Ikon, IkonMenu } from './ui.jsx';
+import { BannerTestnet, Ikon, IkonMenu } from './ui.jsx';
 
 function aktif(items, i, path) {
   const t = items[i];
@@ -51,7 +51,7 @@ export default function TataLetak({ items, peran, children }) {
           )}
         </div>
       </aside>
-      <div className="tata-main">{children}</div>
+      <div className="tata-main"><BannerTestnet />{children}</div>
     </div>
   );
 }

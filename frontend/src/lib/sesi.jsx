@@ -5,6 +5,11 @@ import { aturWaktu } from './format.js';
 import { siapkanChainBrowser } from '@mode-chain'; // null kecuali build GitHub Pages (mode demo browser)
 
 const Ctx = createContext(null);
+// Mode build testnet (npm run testnet:build / Vercel): kontrak Sepolia + relayer demo di /rpc.
+const TESTNET = import.meta.env.MODE === 'testnet';
+const BERKAS = TESTNET
+  ? { kontrak: '/kontrak-sepolia.json', akun: '/akun-demo-sepolia.json' }
+  : { kontrak: '/kontrak.json', akun: '/akun-demo.json' };
 const KUNCI = 'mbgchain.akun';
 const simpan = {
   baca() { try { return sessionStorage.getItem(KUNCI); } catch { return null; } },
@@ -48,8 +53,8 @@ export function SesiProvider({ children }) {
         return;
       }
     } else {
-      try { kontrak = await ambilJson('/kontrak.json'); } catch { setS({ status: 'belumDeploy' }); return; }
-      akunDemo = await ambilJson('/akun-demo.json').catch(() => null);
+      try { kontrak = await ambilJson(BERKAS.kontrak); } catch { setS({ status: 'belumDeploy' }); return; }
+      akunDemo = await ambilJson(BERKAS.akun).catch(() => null);
     }
     const klien = MBGChainClient.hubungkan(penyedia, kontrak);
     try {

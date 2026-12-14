@@ -1,14 +1,14 @@
 // Layar hasil pencatatan untuk dapur, kurir, Puskesmas, dan laporan insiden:
 // memeriksa → menunggu konfirmasi → tercatat (bukti dari receipt) | koneksi terputus | dibatalkan kontrak.
 // Sukses hanya ditampilkan setelah receipt diterima. Alur PIC sekolah memakai layar sendiri (pages/sekolah).
-import { AppBar, Gambar, Ikon } from './ui.jsx';
+import { AppBar, Gambar, Ikon, TautanEtherscan } from './ui.jsx';
 import { KartuBukti, KartuRespons, LayarHasil } from './Alur.jsx';
 import { ikonKoneksiPutus } from './aset.js';
 import { useSesi } from '../lib/sesi.jsx';
-import { jam } from '../lib/format.js';
+import { diTestnet, jam } from '../lib/format.js';
 
 export default function TxLayar({ tx, teks, onSelesai, labelSelesai = 'Kembali ke Beranda', onKembali, onUlang, aksiDitolak }) {
-  const { profil } = useSesi();
+  const { profil, kontrak } = useSesi();
 
   if (tx.tahap === 'memeriksa' || tx.tahap === 'menunggu') {
     const kirim = tx.tahap === 'menunggu';
@@ -18,12 +18,15 @@ export default function TxLayar({ tx, teks, onSelesai, labelSelesai = 'Kembali k
         <div className="status-wrap" role="status" aria-live="polite">
           <div className="spinner" aria-hidden="true" />
           <h2>{teks.menunggu}</h2>
-          <p>Biasanya hanya beberapa detik. Hasil baru ditampilkan setelah blok mengonfirmasi.</p>
+          <p>{diTestnet(kontrak)
+            ? 'Dikirim ke jaringan Sepolia… biasanya 15–30 detik. Hasil baru ditampilkan setelah blok mengonfirmasi.'
+            : 'Biasanya hanya beberapa detik. Hasil baru ditampilkan setelah blok mengonfirmasi.'}</p>
           <ol className="steps">
             <li className={kirim ? 'done' : 'now'}><span className="ic">{kirim && <Ikon n="check" />}</span><span>{kirim ? `Dikirim · ${jam(tx.dikirim)}` : 'Memeriksa aturan smart contract'}</span></li>
             <li className={kirim ? 'now' : 'todo'}><span className="ic" /><span>Menunggu konfirmasi jaringan</span></li>
             <li className="todo"><span className="ic" /><span>Tercatat permanen</span></li>
           </ol>
+          {kirim && tx.txHash && diTestnet(kontrak) && <p><TautanEtherscan nilai={tx.txHash} /></p>}
         </div>
       </>
     );

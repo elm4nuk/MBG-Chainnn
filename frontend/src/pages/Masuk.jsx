@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useSesi } from '../lib/sesi.jsx';
-import { SEBUTAN_PERAN, berandaUntuk, namaDepan } from '../lib/format.js';
+import { SEBUTAN_PERAN, berandaUntuk, diTestnet, namaDepan, teksBatas } from '../lib/format.js';
 import { Galat, Gambar, InfoJaringan, Pesan } from '../components/ui.jsx';
 import { ikonPantau, ikonVerifikasi, logo } from '../components/aset.js';
 
@@ -89,6 +89,9 @@ export default function Masuk() {
           </div>
           {kontrak?.jaringan === 'demo browser' && (
             <Pesan jenis="info" ikon="info">Mode demo: blockchain berjalan di browser ini. Transaksi sungguhan dicatat smart contract, tetapi data kembali ke awal saat halaman dimuat ulang.</Pesan>
+          )}
+          {diTestnet(kontrak) && (
+            <Pesan jenis="info" ikon="info" judul="Demo bersama di testnet Sepolia">Batas konsumsi dipercepat jadi {teksBatas()} (aturan asli BGN 4 jam). Semua penguji melihat data yang sama, dan setiap pencatatan butuh ±15–30 detik menunggu blok. Jangan isi data pribadi asli. Akun Admin BGN hanya bisa melihat data.</Pesan>
           )}
           <form className="form" onSubmit={kirim} noValidate>
             <div className="field">

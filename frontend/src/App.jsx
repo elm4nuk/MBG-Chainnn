@@ -18,13 +18,16 @@ function Gangguan() {
   const { status, coba, pesan } = useSesi();
   const belum = status === 'belumDeploy';
   const demoBrowser = import.meta.env.MODE === 'pages';
+  const testnet = import.meta.env.MODE === 'testnet';
   return (
     <Halaman>
       <AppBar judul="MBG-Chain" sub="Jejak makan bergizi, dari dapur ke kelas" />
       <div className="status-wrap" role="alert">
         <div className="badge-big bad"><Ikon n={belum ? 'info' : 'x'} /></div>
         <h2>{belum ? 'Kontrak belum di-deploy' : 'Tidak terhubung ke jaringan'}</h2>
-        <p>{demoBrowser
+        <p>{testnet
+          ? `Relayer demo atau RPC Sepolia sedang tidak menjawab${pesan ? ` (${pesan})` : ''}. Tunggu sebentar lalu tekan Coba lagi.`
+          : demoBrowser
           ? `Blockchain demo di browser gagal disiapkan${pesan ? `: ${pesan}` : '.'} Muat ulang halaman untuk mencoba lagi.`
           : belum
             ? 'Jalankan npm run chain, lalu npm run deploy dan npm run seed di folder proyek, kemudian muat ulang halaman ini.'

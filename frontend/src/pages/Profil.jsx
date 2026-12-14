@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSesi } from '../lib/sesi.jsx';
-import { jam, sebutanPeran } from '../lib/format.js';
-import { AppBar, Halaman, Ikon, InfoJaringan, TabBar, useToast } from '../components/ui.jsx';
+import { diTestnet, jam, sebutanPeran } from '../lib/format.js';
+import { AppBar, Halaman, Ikon, InfoJaringan, TabBar, TautanEtherscan, useToast } from '../components/ui.jsx';
 
 /** Alat demo presentasi: memajukan jam blockchain lokal agar batas 4 jam bisa diperlihatkan tanpa menunggu. */
 function SimulasiWaktu() {
@@ -51,10 +51,12 @@ export default function Profil({ tabs, lebar }) {
             <dt>Peran</dt><dd>{profil.peran}</dd>
             <dt>Akun</dt><dd className="mono">{profil.akun}</dd>
             <dt>Jaringan</dt><dd>MBG-Chain {kontrak.jaringan} · chainId {kontrak.chainId}</dd>
-            <dt>Kontrak</dt><dd className="mono">{kontrak.address}</dd>
+            <dt>Kontrak</dt><dd className="mono"><TautanEtherscan jenis="alamat" nilai={kontrak.address}>{kontrak.address}</TautanEtherscan></dd>
           </dl>
         </section>
-        <div className="note info"><Ikon n="info" /><span>Peran dibaca dari smart contract. Transaksi ditandatangani akun ini oleh jaringan berizin, jadi tidak ada pop-up dompet.</span></div>
+        <div className="note info"><Ikon n="info" /><span>{diTestnet(kontrak)
+          ? 'Peran dibaca dari smart contract. Di demo testnet, transaksi akun ini ditandatangani relayer demo di server (kuncinya tidak pernah dikirim ke browser), jadi tidak ada pop-up dompet.'
+          : 'Peran dibaca dari smart contract. Transaksi ditandatangani akun ini oleh jaringan berizin, jadi tidak ada pop-up dompet.'}</span></div>
         <SimulasiWaktu />
         <button type="button" className="btn danger block" onClick={() => { keluar(); nav('/masuk', { replace: true }); }}><Ikon n="logout" />Keluar</button>
       </div>
