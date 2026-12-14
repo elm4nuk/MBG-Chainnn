@@ -1,0 +1,855 @@
+{
+  "jaringan": "sepolia",
+  "chainId": 11155111,
+  "address": "0x4401f6e6bAEe3051124441300e12bDF587a1568c",
+  "blockNumber": 12337855,
+  "batasKonsumsi": 1200,
+  "ambangPeringatan": 300,
+  "batasMenit": 20,
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "uint64",
+          "name": "batas",
+          "type": "uint64"
+        },
+        {
+          "internalType": "uint64",
+          "name": "ambang",
+          "type": "uint64"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "AlasanTidakValid",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint64",
+          "name": "batasKonsumsi",
+          "type": "uint64"
+        }
+      ],
+      "name": "BatasWaktuTerlewati",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "BatchOrganisasiLain",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "BatchTidakDitemukan",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint64",
+          "name": "batasKonsumsi",
+          "type": "uint64"
+        }
+      ],
+      "name": "BelumKedaluwarsa",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "BukanAdmin",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "BukanPetugas",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "OrganisasiTidakValid",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint64",
+          "name": "batasKonsumsi",
+          "type": "uint64"
+        },
+        {
+          "internalType": "uint64",
+          "name": "ambangPeringatan",
+          "type": "uint64"
+        }
+      ],
+      "name": "ParameterWaktuTidakValid",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "PorsiTidakValid",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "enum MBGChain.StatusBatch",
+          "name": "statusSaatIni",
+          "type": "uint8"
+        }
+      ],
+      "name": "StatusTidakSesuai",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "kurir",
+          "type": "address"
+        }
+      ],
+      "name": "BatchDiambil",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint32",
+          "name": "dapurId",
+          "type": "uint32"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint32",
+          "name": "sekolahId",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "porsi",
+          "type": "uint32"
+        }
+      ],
+      "name": "BatchDidaftarkan",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "pencatat",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "porsiDisajikan",
+          "type": "uint32"
+        }
+      ],
+      "name": "BatchDisajikan",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "penerima",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "porsiDiterima",
+          "type": "uint32"
+        }
+      ],
+      "name": "BatchDiterima",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "pencatat",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "enum MBGChain.AlasanTolak",
+          "name": "alasan",
+          "type": "uint8"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "porsiDitolak",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "catatan",
+          "type": "string"
+        }
+      ],
+      "name": "BatchDitolak",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "petugas",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint64",
+          "name": "batasKonsumsi",
+          "type": "uint64"
+        }
+      ],
+      "name": "BatchSelesaiMasak",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "pelapor",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "keterangan",
+          "type": "string"
+        }
+      ],
+      "name": "InsidenDilaporkan",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint32",
+          "name": "id",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "enum MBGChain.JenisOrganisasi",
+          "name": "jenis",
+          "type": "uint8"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "nama",
+          "type": "string"
+        }
+      ],
+      "name": "OrganisasiDidaftarkan",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "akun",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint32",
+          "name": "organisasiId",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "nama",
+          "type": "string"
+        }
+      ],
+      "name": "PetugasDidaftarkan",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "akun",
+          "type": "address"
+        }
+      ],
+      "name": "PetugasDinonaktifkan",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "AMBANG_PERINGATAN",
+      "outputs": [
+        {
+          "internalType": "uint64",
+          "name": "",
+          "type": "uint64"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "BATAS_KONSUMSI",
+      "outputs": [
+        {
+          "internalType": "uint64",
+          "name": "",
+          "type": "uint64"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "admin",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        }
+      ],
+      "name": "ambilBatch",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint32",
+          "name": "porsiDisajikan",
+          "type": "uint32"
+        }
+      ],
+      "name": "catatPenyajian",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        }
+      ],
+      "name": "catatSelesaiMasak",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        }
+      ],
+      "name": "cekKelayakan",
+      "outputs": [
+        {
+          "internalType": "enum MBGChain.Kelayakan",
+          "name": "status",
+          "type": "uint8"
+        },
+        {
+          "internalType": "uint64",
+          "name": "batasKonsumsi",
+          "type": "uint64"
+        },
+        {
+          "internalType": "uint64",
+          "name": "sisaDetik",
+          "type": "uint64"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "sekolahId",
+          "type": "uint32"
+        },
+        {
+          "internalType": "string",
+          "name": "menu",
+          "type": "string"
+        },
+        {
+          "internalType": "uint32",
+          "name": "porsi",
+          "type": "uint32"
+        }
+      ],
+      "name": "daftarkanBatch",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "enum MBGChain.JenisOrganisasi",
+          "name": "jenis",
+          "type": "uint8"
+        },
+        {
+          "internalType": "string",
+          "name": "nama",
+          "type": "string"
+        }
+      ],
+      "name": "daftarkanOrganisasi",
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "id",
+          "type": "uint32"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "akun",
+          "type": "address"
+        },
+        {
+          "internalType": "uint32",
+          "name": "organisasiId",
+          "type": "uint32"
+        },
+        {
+          "internalType": "string",
+          "name": "nama",
+          "type": "string"
+        }
+      ],
+      "name": "daftarkanPetugas",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "jumlahBatch",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "jumlahOrganisasi",
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "",
+          "type": "uint32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "internalType": "string",
+          "name": "keterangan",
+          "type": "string"
+        }
+      ],
+      "name": "laporkanInsiden",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        }
+      ],
+      "name": "lihatBatch",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "address",
+              "name": "petugasDapur",
+              "type": "address"
+            },
+            {
+              "internalType": "uint64",
+              "name": "waktuMasak",
+              "type": "uint64"
+            },
+            {
+              "internalType": "uint32",
+              "name": "porsi",
+              "type": "uint32"
+            },
+            {
+              "internalType": "address",
+              "name": "kurir",
+              "type": "address"
+            },
+            {
+              "internalType": "uint64",
+              "name": "waktuDiambil",
+              "type": "uint64"
+            },
+            {
+              "internalType": "uint32",
+              "name": "dapurId",
+              "type": "uint32"
+            },
+            {
+              "internalType": "address",
+              "name": "penerima",
+              "type": "address"
+            },
+            {
+              "internalType": "uint64",
+              "name": "waktuDiterima",
+              "type": "uint64"
+            },
+            {
+              "internalType": "uint32",
+              "name": "porsiDiterima",
+              "type": "uint32"
+            },
+            {
+              "internalType": "address",
+              "name": "pencatat",
+              "type": "address"
+            },
+            {
+              "internalType": "uint64",
+              "name": "waktuSelesai",
+              "type": "uint64"
+            },
+            {
+              "internalType": "uint32",
+              "name": "porsiSelesai",
+              "type": "uint32"
+            },
+            {
+              "internalType": "uint64",
+              "name": "waktuDaftar",
+              "type": "uint64"
+            },
+            {
+              "internalType": "uint32",
+              "name": "sekolahId",
+              "type": "uint32"
+            },
+            {
+              "internalType": "enum MBGChain.StatusBatch",
+              "name": "status",
+              "type": "uint8"
+            },
+            {
+              "internalType": "enum MBGChain.AlasanTolak",
+              "name": "alasanTolak",
+              "type": "uint8"
+            },
+            {
+              "internalType": "uint16",
+              "name": "jumlahInsiden",
+              "type": "uint16"
+            },
+            {
+              "internalType": "string",
+              "name": "menu",
+              "type": "string"
+            }
+          ],
+          "internalType": "struct MBGChain.Batch",
+          "name": "",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "akun",
+          "type": "address"
+        }
+      ],
+      "name": "nonaktifkanPetugas",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint32",
+          "name": "",
+          "type": "uint32"
+        }
+      ],
+      "name": "organisasi",
+      "outputs": [
+        {
+          "internalType": "enum MBGChain.JenisOrganisasi",
+          "name": "jenis",
+          "type": "uint8"
+        },
+        {
+          "internalType": "string",
+          "name": "nama",
+          "type": "string"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "petugas",
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "organisasiId",
+          "type": "uint32"
+        },
+        {
+          "internalType": "bool",
+          "name": "aktif",
+          "type": "bool"
+        },
+        {
+          "internalType": "string",
+          "name": "nama",
+          "type": "string"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "akun",
+          "type": "address"
+        }
+      ],
+      "name": "profilPetugas",
+      "outputs": [
+        {
+          "internalType": "string",
+          "name": "nama",
+          "type": "string"
+        },
+        {
+          "internalType": "bool",
+          "name": "aktif",
+          "type": "bool"
+        },
+        {
+          "internalType": "uint32",
+          "name": "organisasiId",
+          "type": "uint32"
+        },
+        {
+          "internalType": "enum MBGChain.JenisOrganisasi",
+          "name": "jenis",
+          "type": "uint8"
+        },
+        {
+          "internalType": "string",
+          "name": "namaOrganisasi",
+          "type": "string"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint32",
+          "name": "porsiDiterima",
+          "type": "uint32"
+        }
+      ],
+      "name": "terimaBatch",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "internalType": "enum MBGChain.AlasanTolak",
+          "name": "alasan",
+          "type": "uint8"
+        },
+        {
+          "internalType": "uint32",
+          "name": "porsiDitolak",
+          "type": "uint32"
+        },
+        {
+          "internalType": "string",
+          "name": "catatan",
+          "type": "string"
+        }
+      ],
+      "name": "tolakBatch",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ]
+}

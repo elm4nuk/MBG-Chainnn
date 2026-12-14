@@ -7,6 +7,7 @@ import { ROOT, tulisJson } from './util.js';
 
 const NAMA = 'MBGChain';
 const EVM_VERSION = 'paris'; // aman untuk Hardhat node, Ganache (demo browser), dan testnet Sepolia
+const OPTIMIZER = { enabled: true, runs: 200 }; // ikut disimpan di artefak: verifikasi Etherscan harus memakai setelan yang sama
 
 export function kompilasi() {
   const sumber = fs.readFileSync(path.join(ROOT, 'contracts', `${NAMA}.sol`), 'utf8');
@@ -15,7 +16,7 @@ export function kompilasi() {
     sources: { [`${NAMA}.sol`]: { content: sumber } },
     settings: {
       evmVersion: EVM_VERSION,
-      optimizer: { enabled: true, runs: 200 },
+      optimizer: OPTIMIZER,
       outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object', 'evm.deployedBytecode.object'] } },
     },
   };
@@ -29,6 +30,7 @@ export function kompilasi() {
     contractName: NAMA,
     compiler: solc.version(),
     evmVersion: EVM_VERSION,
+    optimizer: OPTIMIZER,
     abi: c.abi,
     bytecode: '0x' + c.evm.bytecode.object,
     deployedBytes: c.evm.deployedBytecode.object.length / 2,
