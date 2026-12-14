@@ -134,6 +134,64 @@ describe('Relayer demo testnet', function () {
     assert.match(r2.error?.message || '', /nonce/i);
   });
 
+  it('menolak nonce yang sudah dipakai transaksi lain (tidak pernah menggantikan transaksi orang lain)', async function () {
+    const dari = akunDemo('SPPG-PG-003');
+    const n = await publik.getTransactionCount({ address: dari });
+    await provider.request({ method: 'evm_setAutomine', params: [false] }); // transaksi pertama "masih antre"
+    try {
+      const r1 = await kirim({ from: dari, to: alamat, data: dataBatch('daftarkanBatch', [4, 'HP pertama', 10]), nonce: `0x${n.toString(16)}`, gas: '0x200000' });
+      assert.ok(r1.result, r1.error?.message);
+      const r2 = await kirim({ from: dari, to: alamat, data: dataBatch('daftarkanBatch', [4, 'HP kedua', 10]), nonce: `0x${n.toString(16)}`, gas: '0x200000' });
+      assert.match(r2.error?.message || '', /nonce too low/);
+    } finally {
+      await provider.request({ method: 'evm_setAutomine', params: [true] });
+      await provider.request({ method: 'evm_mine', params: [] });
+    }
+  });
+
+  it('relayer mengingat nonce yang baru dikirim walau RPC belum melihatnya (RPC tertinggal)', async function () {
+    const dari = akunDemo('KUR-MLC-015');
+    // RPC hulu "tertinggal": eth_getTransactionCount pending selalu menjawab nonce lama.
+    const n = await publik.getTransactionCount({ address: dari });
+    const tertinggal = async (p) => (p.method === 'eth_getTransactionCount' ? { jsonrpc: '2.0', id: p.id, result: `0x${n.toString(16)}` } : huluHardhat(p));
+    const r = buat({ hulu: [tertinggal] });
+    await provider.request({ method: 'evm_setAutomine', params: [false] });
+    try {
+      const data = dataBatch('laporkanInsiden', [1n, 'uji']);
+      const [a, b] = await Promise.all([
+        kirim({ from: dari, to: alamat, data, nonce: `0x${n.toString(16)}`, gas: '0x100000' }, r),
+        kirim({ from: dari, to: alamat, data, nonce: `0x${n.toString(16)}`, gas: '0x100000' }, r),
+      ]);
+      const hasil = [a, b].map((x) => (x.result ? 'ok' : x.error.message));
+      assert.equal(hasil.filter((x) => x === 'ok').length, 1, JSON.stringify(hasil));
+      assert.ok(hasil.some((x) => /nonce too low/.test(x)), JSON.stringify(hasil));
+    } finally {
+      await provider.request({ method: 'evm_setAutomine', params: [true] });
+      await provider.request({ method: 'evm_mine', params: [] });
+    }
+  });
+
+  it('dua HP dengan akun yang sama mencatat bersamaan: keduanya tercatat, tidak ada yang tertimpa', async function () {
+    const a = klienLewat();
+    const b = klienLewat();
+    await a.masuk(akunDemo('SPPG-CB-007'));
+    await b.masuk(akunDemo('SPPG-CB-007'));
+    await provider.request({ method: 'evm_setAutomine', params: [false] });
+    const tambang = setInterval(() => provider.request({ method: 'evm_mine', params: [] }).catch(() => {}), 400);
+    try {
+      const [x, y] = await Promise.all([
+        a.daftarkanBatch(3, 'Menu dari HP A', 11),
+        b.daftarkanBatch(3, 'Menu dari HP B', 12),
+      ]);
+      assert.notEqual(x.txHash, y.txHash);
+      const menu = await Promise.all([x, y].map((t) => a.batch(t.event.BatchDidaftarkan.id).then((bt) => bt.menu)));
+      assert.deepEqual(menu.sort(), ['Menu dari HP A', 'Menu dari HP B']);
+    } finally {
+      clearInterval(tambang);
+      await provider.request({ method: 'evm_setAutomine', params: [true] });
+    }
+  });
+
   it('saldo akun habis → pesan ramah, klien menerjemahkan jadi SaldoDemoHabis', async function () {
     const id = 'PKM-CKG-002';
     await provider.request({ method: 'hardhat_setBalance', params: [akunDemo(id), '0x0'] });

@@ -104,6 +104,15 @@ export function buatRelayer({
   const bolehBaca = pembatas(batasBaca, jendelaMs);
   const bolehTx = pembatas(batasTx, jendelaMs);
   let chainTerperiksa = false;
+  // Pengiriman per akun dibuat berurutan di instance ini, dan nonce terakhir yang dikirim diingat sebentar: RPC publik
+  // bisa belum melihat transaksi yang baru kita kirim, sehingga dua HP dengan akun sama bisa mendapat nonce yang sama.
+  const antrean = new Map();
+  const terakhirDikirim = new Map(); // alamat → { nonce, waktu }
+  const berurutan = (kunci, fn) => {
+    const jalan = (antrean.get(kunci) || Promise.resolve()).then(fn, fn);
+    antrean.set(kunci, jalan.catch(() => {}));
+    return jalan;
+  };
 
   /** Teruskan ke hulu; coba hulu berikutnya kalau jaringan/HTTP gagal (bukan kalau node menjawab error). */
   async function teruskan(method, params = []) {
@@ -134,6 +143,12 @@ export function buatRelayer({
 
   async function kirimTransaksi(tx = {}) {
     const dari = String(tx.from || '').toLowerCase();
+    if (!akun.has(dari)) return kirimSatu(tx);
+    return berurutan(dari, () => kirimSatu(tx));
+  }
+
+  async function kirimSatu(tx) {
+    const dari = String(tx.from || '').toLowerCase();
     const pemilik = akun.get(dari);
     if (!pemilik) {
       if (dari && dari === admin) throw new GalatRelayer('AkunBacaSaja', 'Akun admin hanya bisa melihat data di demo testnet.', -32003);
@@ -147,13 +162,24 @@ export function buatRelayer({
 
     await pastikanChain();
     const permintaan = { from: pemilik.a.address, to: getAddress(tx.to), data, value: '0x0' };
-    const [saldo, nonce, gasPerkiraan, blok, tip] = await Promise.all([
+    const [saldo, noncePending, gasPerkiraan, blok, tip] = await Promise.all([
       hasil('eth_getBalance', [pemilik.a.address, 'latest']).then(BigInt),
-      tx.nonce !== undefined && tx.nonce !== null ? BigInt(tx.nonce) : hasil('eth_getTransactionCount', [pemilik.a.address, 'pending']).then(BigInt),
+      hasil('eth_getTransactionCount', [pemilik.a.address, 'pending']).then(BigInt),
       tx.gas ? BigInt(tx.gas) : hasil('eth_estimateGas', [permintaan]).then((g) => (BigInt(g) * 12n) / 10n),
       hasil('eth_getBlockByNumber', ['latest', false]),
       hasil('eth_maxPriorityFeePerGas', []).then(BigInt).catch(() => 1_000_000n),
     ]);
+    // Nonce dari klien dipakai apa adanya, KECUALI sudah dipakai transaksi lain (mis. teman yang login dengan akun yang
+    // sama di HP lain dan transaksinya masih antre). Kalau tetap ditandatangani, transaksi ini bisa MENGGANTIKAN
+    // transaksi orang lain itu. Maka ditolak dengan pesan ala node ("nonce too low"); klien menunggu transaksi itu
+    // masuk blok lalu memeriksa ulang (lihat _kirim di client/mbgchain.js).
+    const ingat = terakhirDikirim.get(dari);
+    const nonceBerikut = ingat && Date.now() - ingat.waktu < 120_000 && ingat.nonce + 1n > noncePending ? ingat.nonce + 1n : noncePending;
+    const adaNonce = tx.nonce !== undefined && tx.nonce !== null;
+    const nonce = adaNonce ? BigInt(tx.nonce) : nonceBerikut;
+    if (nonce < nonceBerikut) {
+      throw Object.assign(new Error(`nonce too low: next nonce ${nonceBerikut}, tx nonce ${nonce}`), { code: -32000 });
+    }
     if (saldo < saldoMin) throw new GalatRelayer('SaldoDemoHabis', `Saldo akun demo ${pemilik.id} habis. Hubungi tim MBG-Chain untuk diisi ulang.`, -32001);
     const gas = gasPerkiraan > gasMaks ? gasMaks : gasPerkiraan;
     const baseFee = BigInt(blok?.baseFeePerGas || 0);
@@ -164,7 +190,9 @@ export function buatRelayer({
       type: 'eip1559', chainId: Number(chainId), nonce: Number(nonce), to: getAddress(tx.to), data, value: 0n,
       gas, maxFeePerGas, maxPriorityFeePerGas: tip,
     });
-    return { hash: await hasil('eth_sendRawTransaction', [mentah]), akun: pemilik.id };
+    const hash = await hasil('eth_sendRawTransaction', [mentah]);
+    terakhirDikirim.set(dari, { nonce, waktu: Date.now() });
+    return { hash, akun: pemilik.id };
   }
 
   /** Proses satu permintaan JSON-RPC. Selalu mengembalikan objek respons (tidak melempar). */

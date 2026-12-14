@@ -57,7 +57,7 @@ const sama = (a, b) => String(a || '').toLowerCase() === String(b || '').toLower
 function galatNonce(e) {
   if (!(e instanceof BaseError)) return /nonce/i.test(String(e?.message || ''));
   if (e.walk((x) => x instanceof HttpRequestError || x instanceof TimeoutError)) return false;
-  return /nonce|already known|already imported/i.test(`${e.shortMessage || ''} ${e.details || ''}`);
+  return /nonce|already known|already imported|underpriced/i.test(`${e.shortMessage || ''} ${e.details || ''}`);
 }
 
 /** Kesalahan yang siap ditampilkan. jenis: 'ditolak' (aturan kontrak) | 'jaringan' (node tidak terjangkau). */
@@ -342,7 +342,8 @@ export class MBGChainClient {
           txHash = await this.dompet.writeContract({ ...panggilan, nonce: jejak.nonce, gas: (gas * 12n) / 10n, chain: null });
         } catch (e) {
           // Nonce sudah terpakai sebelum kiriman ini sampai: pastikan dulu milik siapa, baru putuskan kirim ulang.
-          if (upaya === 0 && galatNonce(e)) continue;
+          // Di testnet transaksi pemakai nonce itu bisa masih antre: tunggu sampai masuk blok supaya bisa ditelusuri.
+          if (upaya === 0 && galatNonce(e)) { await this._tungguNonceTerpakai(jejak.nonce, e); continue; }
           throw e;
         }
         jejak.txHash = txHash;
@@ -359,6 +360,25 @@ export class MBGChainClient {
       }
       lapor('gagal', err);
       throw err;
+    }
+  }
+
+  /**
+   * Kalau nonce ini sedang dipegang transaksi lain yang masih antre (pending), tunggu (maks. 90 detik) sampai
+   * transaksi itu masuk blok supaya bisa ditelusuri. Kalau tidak ada yang memegangnya, langsung kembali.
+   */
+  async _tungguNonceTerpakai(nonce, galat) {
+    // Jawaban node ini PASTI berarti nonce tsb sudah dipakai transaksi lain (antre atau sudah masuk blok), walau
+    // node yang kita tanya berikutnya (RPC publik, load balancer) belum melihatnya.
+    const pasti = /underpriced|already known|already imported|nonce too low/i.test(`${galat?.shortMessage || ''} ${galat?.details || ''} ${galat?.message || ''}`);
+    if (!pasti) {
+      const antre = await this.publik.getTransactionCount({ address: this.akun, blockTag: 'pending' }).catch(() => 0);
+      if (antre <= nonce) return;
+    }
+    const batas = Date.now() + 90_000;
+    while (Date.now() < batas) {
+      if (await this.publik.getTransactionCount({ address: this.akun, blockTag: 'latest' }) > nonce) return;
+      await new Promise((r) => setTimeout(r, this.publik.pollingInterval));
     }
   }
 
