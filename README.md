@@ -138,12 +138,37 @@ Data demo menyiapkan state Figma Hi-Fi MVP v2: setelah `npm run seed`, B-0001 su
 - `npm test`: 39 unit test untuk kontrak, klien viem, dan aturan alur PIC. Tes kontrak memakai Hardhat Network in-process (hardfork shanghai), termasuk aturan 4 jam dengan memajukan jam blockchain dan 9 tes "Coba lagi tidak mencatat dua kali" (jawaban node hilang, hash sudah diketahui, kiriman tidak sampai, nonce dipakai perangkat lain).
 - `npm run test:e2e` (opsional): menyalakan chain uji terpisah di port 8546, deploy + seed, build + preview, lalu menjalankan 35 langkah Playwright untuk semua peran. Runner memulihkan berkas deployment demo dan menghentikan hanya proses uji miliknya. Termasuk pemeriksaan navigasi Admin, panel bukti transaksi, fokus dialog, penerimaan terlambat, dashboard mobile tanpa overflow horizontal, dan pemulihan koneksi: putus sebelum transaksi terkirim, serta jawaban node hilang setelah transaksi masuk blok (PIC, laporan insiden, dan batch baru; jumlah transaksi akun dicek naik tepat satu). Setelah itu `tools/responsif_playwright.py` membuka 19 halaman semua peran di lebar 375, 768, 1024, dan 1440 px (76 pemeriksaan: tanpa scroll horizontal, satu navigasi terlihat, tanpa error console) dan menyimpan screenshot di `tools/shots/responsif/`. Port bisa diganti dengan `E2E_CHAIN_PORT` / `E2E_APP_PORT`, interpreter Python dengan `PYTHON=`. Prasyarat: `pip install playwright && playwright install chromium`.
 
-## Deploy ke testnet Sepolia (opsional)
+## Demo testnet Sepolia
 
-1. Salin `.env.example` menjadi `.env`, isi `RPC_URL` (endpoint Sepolia) dan `PRIVATE_KEY` akun uji yang punya Sepolia ETH.
-2. Jalankan `npm run deploy`. Hasilnya tersimpan di `deployments/sepolia.json`.
+Kontrak `MBGChain` sudah berjalan di testnet publik **Sepolia** (chainId 11155111), dan source code-nya **terverifikasi** di Etherscan. Siapa pun, termasuk dosen, bisa membaca kodenya dan memanggil fungsi baca (mis. `BATAS_KONSUMSI`) langsung dari Etherscan tanpa aplikasi ini.
 
-`seed.js` dan aplikasi demo dirancang untuk jaringan lokal: akun petugas di chain lokal dikelola node, sedangkan di testnet setiap petugas perlu penandatangan sendiri.
+| | |
+|---|---|
+| Alamat kontrak | [`0x4401f6e6bAEe3051124441300e12bDF587a1568c`](https://sepolia.etherscan.io/address/0x4401f6e6bAEe3051124441300e12bDF587a1568c) |
+| Source code terverifikasi | [Tab Contract di Etherscan](https://sepolia.etherscan.io/address/0x4401f6e6bAEe3051124441300e12bDF587a1568c#code) |
+| Transaksi deploy | [`0x6136f3a7…bfe738`](https://sepolia.etherscan.io/tx/0x6136f3a70120a601da493b4499c720799be89ea80d37ace45126465f40bfe738), blok 12.337.855, 14 Desember 2026 |
+| Admin (BGN demo) | [`0x54ce158c1B648BC751ABf1e11c34a589f229a2A2`](https://sepolia.etherscan.io/address/0x54ce158c1B648BC751ABf1e11c34a589f229a2A2) |
+| Compiler | solc 0.8.30, EVM `paris`, optimizer 200 runs |
+| Batas konsumsi | **20 menit** (peringatan 5 menit sebelum batas) |
+
+> **Kenapa 20 menit, bukan 4 jam?** Aturan asli BGN adalah 4 jam. Di testnet, batasnya sengaja dipercepat lewat `DEMO_BATAS_MENIT` / `DEMO_AMBANG_MENIT` supaya status "mendekati batas" dan "lewat batas" bisa terlihat selama presentasi. Jaringan lokal (`npm run chain`) tetap memakai 4 jam.
+
+Data lengkap deployment ada di [`deployments/sepolia.json`](deployments/sepolia.json). Versi publik untuk frontend (alamat, ABI, batas) ada di [`frontend/public/kontrak-sepolia.json`](frontend/public/kontrak-sepolia.json). Keduanya tidak berisi rahasia.
+
+### Deploy ulang ke Sepolia
+
+Semua kunci hanya disimpan di `.env`, yang diabaikan git dan tidak pernah dicetak ke layar. Jangan menyalin isinya ke chat atau screenshot.
+
+1. `cp .env.example .env` (lewati kalau sudah ada). Isi `SEPOLIA_RPC_URL` (opsional, kosong = RPC publik) dan `ETHERSCAN_API_KEY` (gratis di etherscan.io → API Keys).
+2. `npm run testnet:akun` membuat 1 kunci deployer dan 7 kunci petugas demo ke `.env`. Alamat publiknya ditulis ke `deployments/akun-demo-sepolia.json`.
+3. Isi Sepolia ETH ke alamat deployer dari faucet. `npm run testnet:perkiraan` menghitung berapa ETH yang dibutuhkan.
+4. `npm run testnet:danai` membagi ETH dari deployer ke akun petugas sampai cukup. `npm run testnet:saldo` menampilkan saldo semua akun.
+5. `npm run testnet:deploy` mengompilasi dan men-deploy kontrak, lalu memperbarui `deployments/sepolia.json` dan `frontend/public/kontrak-sepolia.json`.
+6. `npm run testnet:verify` mengirim source code ke Etherscan untuk diverifikasi. Kontrak yang baru di-deploy kadang perlu ditunggu sebentar, dan script ini otomatis mencoba lagi.
+
+Kontrak lama **tidak hilang** setelah deploy ulang, karena blockchain tidak bisa dihapus. Kontrak itu tetap ada di alamat lamanya, hanya tidak dipakai aplikasi lagi.
+
+Data demo (organisasi, petugas, batch) di Sepolia **belum diisi**: script `testnet:seed` masih menyusul. `seed.js` yang ada sekarang hanya untuk jaringan lokal.
 
 ## CI (GitHub Actions)
 
