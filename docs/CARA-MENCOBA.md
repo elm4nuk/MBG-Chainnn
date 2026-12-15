@@ -2,6 +2,10 @@
 
 **Link: https://mbg-chainnn.vercel.app/**
 
+<img src="qr-demo-vercel.png" alt="QR code ke https://mbg-chainnn.vercel.app" width="220">
+
+Pindai QR di atas dengan kamera HP untuk langsung membuka demo. Versi untuk dicetak: [`qr-demo-vercel.svg`](qr-demo-vercel.svg).
+
 MBG-Chain mencatat perjalanan makanan Makan Bergizi Gratis dari dapur (SPPG) ke sekolah di blockchain. Setiap tahap tercatat permanen, dan siapa pun bisa memeriksanya di Etherscan.
 
 - Tidak perlu MetaMask, tidak perlu membeli apa pun. Cukup buka link di HP atau laptop.
