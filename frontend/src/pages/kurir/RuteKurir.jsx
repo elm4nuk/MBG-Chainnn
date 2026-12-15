@@ -3,6 +3,7 @@ import Profil from '../Profil.jsx';
 import { TABS_KURIR } from '../tabs.js';
 import BerandaKurir from './Beranda.jsx';
 import DetailKurir from './Detail.jsx';
+import RiwayatKurir from './Riwayat.jsx';
 import { Halaman } from '../../components/ui.jsx';
 import { PemindaiQR, periksaKodeBatch } from '../../components/Qr.jsx';
 import { useSesi } from '../../lib/sesi.jsx';
@@ -33,6 +34,7 @@ export default function RuteKurir() {
     <Routes>
       <Route index element={<BerandaKurir />} />
       <Route path="pindai" element={<PindaiKurir />} />
+      <Route path="riwayat" element={<RiwayatKurir />} />
       <Route path="batch/:kode" element={<DetailPerKode />} />
       <Route path="profil" element={<Profil tabs={TABS_KURIR} />} />
     </Routes>

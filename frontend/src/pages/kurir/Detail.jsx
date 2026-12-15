@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMuat, useSesi, useTx } from '../../lib/sesi.jsx';
 import { jam, teksBatas } from '../../lib/format.js';
-import { AppBar, BilahAksi, Halaman, Hero, Ikon, InfoBatch, Kosong, Overlay, Pesan, Riwayat, Skeleton, TataDetail, useKelayakan } from '../../components/ui.jsx';
+import { AppBar, BilahAksi, Halaman, Hero, Ikon, InfoBatch, Kosong, Overlay, Pesan, Riwayat, Skeleton, TataDetail, useAsal, useKelayakan } from '../../components/ui.jsx';
 import { BuktiBatch } from '../../components/Bukti.jsx';
 import TxLayar from '../../components/TxLayar.jsx';
 
@@ -12,12 +12,13 @@ export default function DetailKurir() {
   const { klien, profil, sekarang } = useSesi();
   const nav = useNavigate();
   const nilaiK = useKelayakan();
+  const kembali = useAsal('/kurir');
   const { data: b, loading, error, reload } = useMuat(() => klien.batch(kode), [kode]);
   const { tx, jalankan, ulangi, tutup } = useTx();
   const [tanya, setTanya] = useState(false);
 
-  if (loading && !b) return <Halaman><AppBar judul={`Batch ${kode}`} kembali="/kurir" /><div className="content"><Skeleton n={3} teks="Memuat data batch…" /></div></Halaman>;
-  if (error || !b) return <Halaman><AppBar judul={`Batch ${kode}`} kembali="/kurir" /><div className="content"><Kosong ikon="search" judul="QR tidak dikenali">{error?.message || 'Batch tidak ditemukan.'}</Kosong></div></Halaman>;
+  if (loading && !b) return <Halaman><AppBar judul={`Batch ${kode}`} kembali={kembali} /><div className="content"><Skeleton n={3} teks="Memuat data batch…" /></div></Halaman>;
+  if (error || !b) return <Halaman><AppBar judul={`Batch ${kode}`} kembali={kembali} /><div className="content"><Kosong ikon="search" judul="QR tidak dikenali">{error?.message || 'Batch tidak ditemukan.'}</Kosong></div></Halaman>;
 
   if (tx) {
     return (
@@ -35,7 +36,7 @@ export default function DetailKurir() {
   const saya = b.akun.kurir.toLowerCase() === profil.akun.toLowerCase();
   return (
     <Halaman>
-      <AppBar judul={`Batch ${b.kode}`} sub={`${b.dapur} → ${b.sekolah}`} kembali="/kurir" />
+      <AppBar judul={`Batch ${b.kode}`} sub={`${b.dapur} → ${b.sekolah}`} kembali={kembali} />
       <div className={`content${b.status === 1 ? ' ber-bilah' : ''}`}>
         <TataDetail
           utama={<>

@@ -1,27 +1,40 @@
 // Daftarkan batch baru (UC-01): satu batch untuk satu sekolah tujuan.
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMuat, useSesi, useTx } from '../../lib/sesi.jsx';
 import { AppBar, Galat, Halaman, Overlay, Pesan, Skeleton, Stepper, TabBar } from '../../components/ui.jsx';
 import TxLayar from '../../components/TxLayar.jsx';
-import { teksBatas } from '../../lib/format.js';
+import { tanggal, teksBatas } from '../../lib/format.js';
+import { detikDariIso } from '../../lib/rencana.js';
 import { TABS_DAPUR } from '../tabs.js';
+import { useRencana } from './useRencana.js';
 
 export default function BatchBaru() {
   const { klien, profil } = useSesi();
   const nav = useNavigate();
   const { data: org, loading, error } = useMuat(() => klien.daftarOrganisasi(), []);
   const { tx, jalankan, ulangi, tutup } = useTx();
-  const [sekolah, setSekolah] = useState('');
-  const [menu, setMenu] = useState('');
-  const [porsi, setPorsi] = useState('120');
+  // Dibuka dari halaman Rencana (?rencana=id): isian diambil dari rencana itu dan masih bisa diubah.
+  const { daftar, simpan } = useRencana();
+  const [param] = useSearchParams();
+  const rencana = daftar.find((r) => r.id === param.get('rencana'));
+  const [sekolah, setSekolah] = useState(rencana ? String(rencana.sekolahId) : '');
+  const [menu, setMenu] = useState(rencana?.menu || '');
+  const [porsi, setPorsi] = useState(rencana ? String(rencana.porsi) : '120');
   const [galat, setGalat] = useState({});
   const [tinjau, setTinjau] = useState(false);
   const daftarSekolah = (org || []).filter((o) => o.jenis === 3);
   const tujuan = daftarSekolah.find((o) => String(o.id) === sekolah);
 
+  const idBatch = tx?.bukti?.event?.BatchDidaftarkan?.id;
+  const kode = idBatch ? `B-${String(idBatch).padStart(4, '0')}` : '';
+  // Batch sudah tercatat: tandai rencananya (dengan isian akhir) supaya tidak dibuat dua kali.
+  useEffect(() => {
+    if (kode && rencana) simpan((d) => d.map((r) => (r.id === rencana.id ? { ...r, kodeBatch: kode, sekolahId: tujuan.id, sekolah: tujuan.nama, menu: menu.trim(), porsi: parseInt(porsi, 10) } : r)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kode]);
+
   if (tx) {
-    const kode = tx.bukti?.event?.BatchDidaftarkan ? `B-${String(tx.bukti.event.BatchDidaftarkan.id).padStart(4, '0')}` : '';
     return (
       <Halaman>
         <TxLayar tx={tx}
@@ -47,10 +60,11 @@ export default function BatchBaru() {
 
   return (
     <Halaman>
-      <AppBar judul="Batch baru" sub={profil.organisasi} kembali="/dapur" />
+      <AppBar judul="Batch baru" sub={profil.organisasi} kembali={rencana ? '/dapur/rencana' : '/dapur'} />
       <div className="content sempit">
         {loading && <Skeleton n={1} teks="Memuat daftar sekolah…" />}
         {error && <Pesan>{error.message}</Pesan>}
+        {rencana && <Pesan jenis="info" ikon="kalender">Diisi dari rencana {tanggal(detikDariIso(rencana.tanggal))}. Periksa lagi sebelum didaftarkan.</Pesan>}
         {org && (
           <form className="card form" onSubmit={periksa} noValidate>
             <div className="field">

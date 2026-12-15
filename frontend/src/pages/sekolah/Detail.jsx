@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMuat, useSesi, useTx } from '../../lib/sesi.jsx';
 import { pendek, teksBatas } from '../../lib/format.js';
 import { alasanAwal, jenisGagal, periksaPorsi, periksaSajikan, periksaTolak, tindakanPic } from '../../lib/aturan.js';
-import { AppBar, BilahAksi, Halaman, Hero, Ikon, InfoBatch, Kosong, Pesan, Riwayat, Skeleton, TataDetail, useKelayakan } from '../../components/ui.jsx';
+import { AppBar, BilahAksi, Halaman, Hero, Ikon, InfoBatch, Kosong, Pesan, Riwayat, Skeleton, TataDetail, useAsal, useKelayakan } from '../../components/ui.jsx';
 import { BuktiBatch } from '../../components/Bukti.jsx';
 import { SheetSajikan, SheetTerima, SheetTolak } from './FormAlur.jsx';
 import Tinjau from './Tinjau.jsx';
@@ -18,6 +18,7 @@ export default function DetailSekolah() {
   const { klien, profil, akunDemo, sekarang, detak } = useSesi();
   const nav = useNavigate();
   const nilaiK = useKelayakan();
+  const kembali = useAsal('/sekolah');
   const { data: b, loading, error, reload } = useMuat(() => klien.batch(kode), [kode]);
   const { tx, jalankan, ulangi, tutup } = useTx();
   const [lapisan, setLapisan] = useState(null); // sheet yang terbuka: terima | sajikan | tolak
@@ -38,7 +39,6 @@ export default function DetailSekolah() {
   const diam = !lapisan && !tinjau && !tx;
   useEffect(() => { if (diam && detak && detak % 2 === 0) reload(true); }, [detak]);
 
-  const kembali = '/sekolah';
   const judul = `Batch ${b?.kode || kode}`;
   if ((loading && !b) || menyegarkan) return <Halaman><AppBar judul={judul} kembali={kembali} /><div className="content"><Skeleton n={3} teks="Memuat data batch dari blockchain…" /></div></Halaman>;
   if (error && !b) {

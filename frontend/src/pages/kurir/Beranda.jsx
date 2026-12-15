@@ -15,7 +15,7 @@ export default function BerandaKurir() {
   const semua = (data || []).map((b) => ({ b, k: nilaiK(b) }));
   const siap = semua.filter((x) => x.b.status === 1).sort((p, q) => p.k.batas - q.k.batas);
   const antar = semua.filter((x) => x.b.status === 2 && saya(x.b)).sort((p, q) => p.k.batas - q.k.batas);
-  const sudah = semua.filter((x) => x.b.status >= 3 && saya(x.b)).sort((p, q) => q.b.id - p.b.id).slice(0, 5);
+  const sudah = semua.filter((x) => x.b.status >= 3 && saya(x.b)).sort((p, q) => q.b.id - p.b.id);
 
   return (
     <Halaman>
@@ -25,7 +25,7 @@ export default function BerandaKurir() {
           <Statistik label="Ringkasan tugas kurir" items={[
             { label: 'Sedang Anda antar', nilai: antar.length, nada: 'pend', ket: 'Serahkan ke sekolah tujuan' },
             { label: 'Siap diambil', nilai: siap.length, nada: 'warn', ket: 'Selesai masak di dapur' },
-            { label: 'Sudah diserahkan', nilai: semua.filter((x) => x.b.status >= 3 && saya(x.b)).length, nada: 'ok', ket: 'Diterima sekolah' },
+            { label: 'Sudah diserahkan', nilai: sudah.length, nada: 'ok', ket: 'Diterima sekolah' },
           ]} />
         )}
         <div className="aksi-utama">
@@ -53,8 +53,9 @@ export default function BerandaKurir() {
 
             {sudah.length > 0 && (
               <>
-                <div className="sec-h"><h2>Sudah diserahkan</h2></div>
-                <div className="list">{sudah.map(({ b, k }) => <ItemBatch key={b.id} b={b} k={k} ke={`/kurir/batch/${b.kode}`} meta={`${b.sekolah} · diterima ${jam(b.riwayat.find((r) => r.tahap === 'Diterima sekolah')?.waktu)}`} />)}</div>
+                <div className="sec-h"><h2>Sudah diserahkan</h2><span className="sec-sub">{Math.min(3, sudah.length)} terbaru</span></div>
+                <div className="list">{sudah.slice(0, 3).map(({ b, k }) => <ItemBatch key={b.id} b={b} k={k} ke={`/kurir/batch/${b.kode}`} meta={`${b.sekolah} · diterima ${jam(b.riwayat.find((r) => r.tahap === 'Diterima sekolah')?.waktu)}`} />)}</div>
+                {sudah.length > 3 && <Link to="/kurir/riwayat" className="btn secondary block">Lihat semua {sudah.length} batch</Link>}
               </>
             )}
           </>

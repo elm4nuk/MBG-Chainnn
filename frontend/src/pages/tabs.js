@@ -7,12 +7,15 @@ export const TABS_SEKOLAH = [
 ];
 export const TABS_DAPUR = [
   { ke: '/dapur', ikon: 'home', label: 'Beranda' },
+  { ke: '/dapur/rencana', ikon: 'kalender', label: 'Rencana' },
   { ke: '/dapur/baru', ikon: 'plus', label: 'Batch baru' },
+  { ke: '/dapur/riwayat', ikon: 'history', label: 'Riwayat' },
   { ke: '/dapur/profil', ikon: 'user', label: 'Profil' },
 ];
 export const TABS_KURIR = [
   { ke: '/kurir', ikon: 'home', label: 'Beranda' },
   { ke: '/kurir/pindai', ikon: 'qr', label: 'Pindai' },
+  { ke: '/kurir/riwayat', ikon: 'history', label: 'Riwayat' },
   { ke: '/kurir/profil', ikon: 'user', label: 'Profil' },
 ];
 export const TABS_PUSKESMAS = [

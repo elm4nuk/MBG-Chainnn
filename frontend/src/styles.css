@@ -643,6 +643,31 @@ input.invalid,textarea.invalid,[aria-invalid="true"]:not(.kode-input input){bord
   .detail-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(340px,.85fr);align-items:start;gap:20px}
 }
 
+/* ------------------------------------------------------------------ saringan riwayat & rencana batch */
+.saring{padding:14px;gap:12px}
+.saring .search-field{min-width:0}
+.saring .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));width:100%}
+.saring .seg button{padding-inline:6px;white-space:nowrap}
+.saring-pilih{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.saring-pilih .compact-field{min-width:0}
+.saring-info{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;font-size:13px;font-weight:600;color:var(--muted)}
+.rencana h3,.rekap h3{font-size:16px;font-weight:800;line-height:1.35}
+.rencana{align-content:space-between}
+.rencana-atas{display:flex;align-items:flex-start;gap:12px}
+.rencana-menu{margin:2px 0 0;font-size:14px;color:var(--ink-2)}
+.rencana-porsi{margin:0;font-size:13px;font-weight:600;color:var(--muted);text-align:right;white-space:nowrap}
+.rencana-porsi b{display:block;font-size:22px;font-weight:900;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums}
+.rencana-aksi{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rekap{align-content:start}
+.saran{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:10px 14px;border-radius:12px;background:var(--primary-bg);color:var(--primary-2);font-size:14px;font-weight:700}
+.saran b{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+.porsi-sekolah{border:0;margin:0;padding:0;min-width:0;display:grid;gap:16px}
+.porsi-sekolah legend{padding:0;margin-bottom:10px;font-size:15px;font-weight:800}
+.help.peringatan{color:var(--warn-ink)}
+input[type="date"]{min-width:0;-webkit-appearance:none;appearance:none}
+@media (max-width:480px){.saring .seg:has(>button:nth-child(4)){grid-template-columns:1fr 1fr}}
+@media (min-width:768px){.saring{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:end}.saring .search-field{grid-column:1/-1}}
+
 /* ================================================================== motion: singkat, fungsional, hormati reduced motion */
 @media (prefers-reduced-motion:no-preference){
   .shell>.content,.shell>.status-wrap,.masuk-kartu,.hasil-isi{animation:muncul .22s ease-out both}

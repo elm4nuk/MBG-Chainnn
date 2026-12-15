@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMuat, useSesi, useTx } from '../../lib/sesi.jsx';
 import { jam, lamaBatas, teksBatas } from '../../lib/format.js';
-import { AppBar, BilahAksi, Halaman, Hero, Ikon, InfoBatch, Kosong, Overlay, Pesan, Riwayat, Skeleton, TataDetail, useKelayakan } from '../../components/ui.jsx';
+import { AppBar, BilahAksi, Halaman, Hero, Ikon, InfoBatch, Kosong, Overlay, Pesan, Riwayat, Skeleton, TataDetail, useAsal, useKelayakan } from '../../components/ui.jsx';
 import { BuktiBatch } from '../../components/Bukti.jsx';
 import { LabelQR } from '../../components/Qr.jsx';
 import TxLayar from '../../components/TxLayar.jsx';
@@ -12,12 +12,13 @@ export default function DetailDapur() {
   const { kode } = useParams();
   const { klien, profil, sekarang } = useSesi();
   const nilaiK = useKelayakan();
+  const kembali = useAsal('/dapur');
   const { data: b, loading, error, reload } = useMuat(() => klien.batch(kode), [kode]);
   const { tx, jalankan, ulangi, tutup } = useTx();
   const [tanya, setTanya] = useState(false);
 
-  if (loading && !b) return <Halaman><AppBar judul={`Batch ${kode}`} kembali="/dapur" /><div className="content"><Skeleton n={3} teks="Memuat data batch…" /></div></Halaman>;
-  if (error || !b) return <Halaman><AppBar judul={`Batch ${kode}`} kembali="/dapur" /><div className="content"><Kosong ikon="search" judul="Batch tidak ditemukan">{error?.message}</Kosong></div></Halaman>;
+  if (loading && !b) return <Halaman><AppBar judul={`Batch ${kode}`} kembali={kembali} /><div className="content"><Skeleton n={3} teks="Memuat data batch…" /></div></Halaman>;
+  if (error || !b) return <Halaman><AppBar judul={`Batch ${kode}`} kembali={kembali} /><div className="content"><Kosong ikon="search" judul="Batch tidak ditemukan">{error?.message}</Kosong></div></Halaman>;
 
   if (tx) {
     return (
@@ -36,7 +37,7 @@ export default function DetailDapur() {
   const milikSendiri = b.dapurId === profil.organisasiId;
   return (
     <Halaman>
-      <AppBar judul={`Batch ${b.kode}`} sub={`${b.dapur} → ${b.sekolah}`} kembali="/dapur" />
+      <AppBar judul={`Batch ${b.kode}`} sub={`${b.dapur} → ${b.sekolah}`} kembali={kembali} />
       <div className={`content${b.status === 0 && milikSendiri ? ' ber-bilah' : ''}`}>
         <TataDetail
           utama={<>

@@ -1,7 +1,7 @@
 // Komponen bersama semua peran. Sistem visual mengikuti Figma "MBG-Chain - Prototype Hi-Fi (MVP) v2":
 // toska, Nunito Sans, badge status, kartu batch, hero waktu, riwayat, sheet, dan bilah aksi.
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useSesi } from '../lib/sesi.jsx';
 import { KELAYAKAN, NADA_KELAYAKAN, durasi, durasiBesar, jam, kelayakan, namaDepan, sapaan, sebutanPeran, statusBatch, tanggal, teksBatas, diTestnet, urlEtherscan } from '../lib/format.js';
 import {
@@ -21,6 +21,7 @@ const PATH = {
   alert: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
   home: '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+  kalender: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>',
   flag: '<path d="M4 22V4M4 4h13l-2 4 2 4H4"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -257,12 +258,15 @@ export function Riwayat({ b, k, pic }) {
   );
 }
 
-/** Kartu batch di daftar: kode + badge di kiri, sisa waktu berwarna di kanan, lalu menu dan keterangan. */
-export function ItemBatch({ b, k, ke, meta }) {
+/** Rute tombol Kembali di detail batch: halaman asal yang dititipkan ItemBatch (mis. Riwayat), atau beranda peran. */
+export const useAsal = (beranda) => useLocation().state?.dari || beranda;
+
+/** Kartu batch di daftar: kode + badge di kiri, sisa waktu berwarna di kanan, lalu menu dan keterangan. `dari`: lihat useAsal. */
+export function ItemBatch({ b, k, ke, dari, meta }) {
   const aktif = b.status > 0 && b.status < 4 && b.waktuMasak;
   const nada = !aktif ? 'netral' : k.kode === 1 ? (b.status === 2 ? 'ink' : 'ok') : NADA_KELAYAKAN[k.kode];
   return (
-    <Link to={ke} className="item">
+    <Link to={ke} state={dari ? { dari } : undefined} className="item">
       <span className="item-atas">
         <span className="item-kiri">
           <b className="code">{b.kode}</b>
