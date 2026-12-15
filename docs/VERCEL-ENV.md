@@ -69,11 +69,12 @@ Tidak ada variabel `VITE_…`. Mode testnet dipilih oleh build command (`--mode 
 ### Cara menyalin `AKUN_DEMO_KEYS` tanpa menampilkannya di layar (Mac)
 
 ```bash
-cd "~/Downloads/MBG-Chainnn miaww/mbg-chain-migrasi"
-grep '^AKUN_DEMO_KEYS' .env | cut -d= -f2- | pbcopy
+cd ~/"Downloads/MBG-Chainnn miaww/mbg-chain-migrasi"
+grep '^AKUN_DEMO_KEYS[=]' .env | cut -d= -f2- | sed "s/^'//; s/'\$//" | tr -d '\n' | pbcopy
+pbpaste | node -e 'JSON.parse(require("fs").readFileSync(0,"utf8")); console.log("✔ JSON valid, siap ditempel")'
 ```
 
-Perintah ini langsung menyalin nilainya ke clipboard tanpa mencetaknya. Tempel (⌘V) ke kolom *Value* di Vercel, lalu salin sesuatu yang lain supaya clipboard bersih. Jangan screenshot halaman ini setelah nilainya terisi.
+Baris kedua menyalin nilainya ke clipboard tanpa mencetaknya, sekaligus membuang tanda kutip `'…'` pembungkus dari `.env` (Vercel menyimpan nilai apa adanya, jadi kutip itu membuat relayer menolak dengan pesan "AKUN_DEMO_KEYS bukan JSON yang valid"). Baris ketiga memastikan isinya JSON yang benar tanpa menampilkannya. Tempel (⌘V) ke kolom *Value* di Vercel, lalu salin sesuatu yang lain supaya clipboard bersih. Jangan screenshot halaman ini setelah nilainya terisi.
 
 ## Langkah 3 · Deploy
 
