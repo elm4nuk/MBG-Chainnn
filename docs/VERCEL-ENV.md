@@ -94,6 +94,9 @@ Semua baris harus ✔. Arti baris yang paling sering merah:
 |---|---|---|
 | `kontrak-sepolia.json → HTTP 404` | Vercel masih membangun dari folder `frontend` atau dari commit lama | Langkah 1 (Root Directory kosong), lalu Redeploy |
 | `Relayer /rpc → HTTP 404` | Folder `api/` tidak ikut ter-deploy | Langkah 1 |
+| Build Logs: `location /vercel/build/frontend` + `Missing script: "testnet:build"` | Root Directory masih `frontend`. Kotak Root Directory punya tombol **Save sendiri**, jadi mudah terlewat | Kosongkan Root Directory → klik Save di kotak itu → deploy ulang |
+| Build hijau tapi tetap 404 | Yang di-Redeploy adalah deployment lama (commit sebelum relayer), biasanya yang berlabel *Current* | Di Deployments, pilih deployment dengan commit terbaru `main`, baru Redeploy |
+| Status GitHub `Skipped - Not affected` | Commit tidak mengubah file apa pun (mis. commit kosong), jadi Vercel melewati deploy | Push commit yang benar-benar mengubah file, atau Redeploy deployment commit terbaru dari dashboard |
 | `[RelayerBelumSiap] … AKUN_DEMO_KEYS` | Env variable belum terisi atau belum Redeploy | Langkah 2, lalu Redeploy |
 | `[SaldoDemoHabis]` | Saldo akun petugas habis | `npm run testnet:saldo`, lalu `npm run testnet:danai` |
 
