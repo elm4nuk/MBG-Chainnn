@@ -399,11 +399,74 @@ async def publik(browser):
     await ctx.close()
 
 
+async def rencana_riwayat(browser):
+    """Rencana batch dapur (rekap → rencana → batch) dan saringan riwayat. Dijalankan terakhir karena membuat B-0008."""
+    ctx, page = await masuk(browser, 'SPPG-CB-007')
+    menu = page.get_by_role('navigation', name='Menu utama')
+    await menu.get_by_role('link', name='Rencana').click()
+    await page.get_by_role('heading', name='Rekap per sekolah').wait_for(timeout=15000)
+    sdn05 = page.locator('article.rekap', has_text='SDN Rawa Indah 05')
+    catat('Rekap dapur: saran porsi SDN 05 mengikuti porsi yang disajikan (88 dari 90)', await sdn05.locator('.saran b').inner_text() == '88')
+
+    n0 = nonce('SPPG-CB-007')
+    await page.get_by_role('link', name='Susun rencana').click()
+    await page.get_by_label('SDN Rawa Indah 03', exact=True).wait_for()
+    await page.get_by_role('button', name='Simpan rencana').click()
+    await page.get_by_text('Isi menu yang direncanakan.').wait_for()
+    await page.fill('#r-menu', 'Nasi, ayam bakar madu, tumis sawi, pisang')
+    await shot(page, 'dapur_rencana_susun', True)
+    await page.get_by_role('button', name='Simpan rencana').click()
+    await page.locator('article.rencana').first.wait_for()
+    dua = await page.locator('article.rencana').count()
+    await page.get_by_role('button', name='Ubah rencana SDN Rawa Indah 05').click()
+    await page.get_by_role('dialog').get_by_label('Jumlah porsi').fill('95')
+    await page.get_by_role('dialog').get_by_role('button', name='Simpan').click()
+    await page.locator('article.rencana', has_text='95').wait_for()
+    await page.reload()
+    await page.locator('article.rencana', has_text='95').wait_for(timeout=15000)
+    catat('Rencana untuk dua sekolah tersimpan, bisa diubah, dan tetap ada setelah dimuat ulang tanpa transaksi', dua == 2 and nonce('SPPG-CB-007') == n0, f'{dua} rencana')
+    await shot(page, 'dapur_rencana', True)
+
+    await page.get_by_role('link', name='Buat batch untuk SDN Rawa Indah 05').click()
+    await page.get_by_text('Diisi dari rencana').wait_for()
+    isi = [await page.input_value('#menu'), await page.input_value('#porsi')]
+    await page.locator('#sekolah option:checked', has_text='SDN Rawa Indah 05').wait_for(state='attached')
+    await page.get_by_role('button', name='Tinjau batch').click()
+    await konfirmasi_dan_tunggu(page, 'Daftarkan', '', 'Batch B-0008 terdaftar')
+    await page.get_by_role('button', name='Lihat label QR').click()
+    await page.locator('.label-qr img').wait_for()
+    await page.get_by_role('button', name='Kembali').click()
+    await menu.get_by_role('link', name='Rencana').click()
+    jadi = page.locator('article.rencana', has_text='Sudah jadi batch')
+    await jadi.get_by_role('link', name='Lihat B-0008').wait_for(timeout=15000)
+    catat('Batch dibuat dari rencana dengan isian yang sama, rencananya ditandai dan tidak bisa dibuat lagi',
+          isi == ['Nasi, ayam bakar madu, tumis sawi, pisang', '95'] and await jadi.count() == 1 and await jadi.get_by_role('link', name='Buat batch').count() == 0 and nonce('SPPG-CB-007') == n0 + 1)
+
+    await menu.get_by_role('link', name='Riwayat').click()
+    await page.get_by_text('Menampilkan').wait_for(timeout=15000)
+    await shot(page, 'dapur_riwayat')
+    belum_kirim = await page.locator('a.item', has_text='B-0008').count()
+    await page.get_by_role('combobox', name='Sekolah').select_option(label='SDN Rawa Indah 05')
+    await page.get_by_role('button', name='Disajikan').click()
+    await page.get_by_text('Menampilkan 1 dari 1 batch').wait_for()
+    await page.locator('a.item').click()
+    await page.get_by_role('heading', name='Batch B-0005', exact=True).wait_for()
+    await page.get_by_role('button', name='Kembali').click()
+    await page.get_by_text('Menampilkan 1 dari 1 batch').wait_for(timeout=15000)
+    catat('Riwayat dapur: saringan sekolah + status, dan tetap terpasang setelah kembali dari detail', belum_kirim == 0)
+    await page.get_by_placeholder('Cari kode').fill('tidak ada')
+    await page.get_by_role('heading', name='Batch tidak ditemukan').wait_for()
+    await page.get_by_role('button', name='Hapus saringan').click()
+    await expect(page.locator('a.item')).not_to_have_count(1)
+    catat('Riwayat dapur: pencarian kosong punya jalan keluar (Hapus saringan)')
+    await ctx.close()
+
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         t0 = time.time()
-        for f in (sekolah, dapur_kurir, terlambat, puskesmas, admin, publik):
+        for f in (sekolah, dapur_kurir, terlambat, puskesmas, admin, publik, rencana_riwayat):
             try:
                 await f(b)
             except Exception as e:  # noqa: BLE001

@@ -33,10 +33,14 @@ SKENARIO = [
         ('beranda', '/dapur', 'Daftarkan batch baru'),
         ('detail', '/dapur/batch/B-0006', 'Riwayat batch'),
         ('baru', '/dapur/baru', 'Sekolah tujuan'),
+        ('rencana', '/dapur/rencana', 'Rekap per sekolah'),
+        ('rencana_baru', '/dapur/rencana/baru', 'Porsi per sekolah'),
+        ('riwayat', '/dapur/riwayat', 'Menampilkan'),
     ]),
     ('kurir', 'KUR-MLC-012', [
         ('beranda', '/kurir', 'Siap diambil di dapur'),
         ('detail', '/kurir/batch/B-0007', 'Riwayat batch'),
+        ('riwayat', '/kurir/riwayat', 'Menampilkan'),
     ]),
     ('puskesmas', 'PKM-CKG-002', [
         ('beranda', '/puskesmas', 'Batch dengan laporan insiden'),
