@@ -57,6 +57,8 @@ const titik = (s) => s.replace(':', '.');
 export const jam = (t) => (t ? titik(new Date(t * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })) : '—');
 export const jamDetik = (t) => new Date(t * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replaceAll(':', '.');
 export const tanggal = (t) => new Date(t * 1000).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+/** 15 Des 2026: untuk tabel. */
+export const tanggalRingkas = (t) => new Date(t * 1000).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Sapaan menurut jam (jam chain): pagi, siang, sore, malam. */
 export function sapaan(t) {

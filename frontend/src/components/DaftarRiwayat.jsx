@@ -1,20 +1,49 @@
-// Daftar riwayat batch dengan saringan (cari, status, periode, sekolah/dapur) dan halaman bertahap, supaya kartu tidak
-// menumpuk. Dipakai dapur, kurir, dan PIC sekolah; logika saringannya di lib/riwayat.js.
+// Tabel riwayat batch dengan saringan (cari, status, periode, sekolah/dapur) dan halaman bertahap. Beranda memakai kartu,
+// riwayat memakai tabel supaya banyak batch tetap mudah dipindai. Dipakai dapur, kurir, dan PIC sekolah; logika saringannya di lib/riwayat.js.
 import { useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSesi } from '../lib/sesi.jsx';
-import { PERIODE, SARINGAN_AWAL, STATUS_RIWAYAT, pilihanMitra, saringRiwayat } from '../lib/riwayat.js';
-import { Ikon, ItemBatch, Kosong, useKelayakan } from './ui.jsx';
+import { jam, tanggalRingkas } from '../lib/format.js';
+import { PERIODE, SARINGAN_AWAL, STATUS_RIWAYAT, pilihanMitra, saringRiwayat, waktuAkhir } from '../lib/riwayat.js';
+import { ChipKelayakan, ChipStatus, Ikon, Kosong, useKelayakan } from './ui.jsx';
 
-const PER_HALAMAN = 6;
+const PER_HALAMAN = 10;
 // Saringan terakhir per akun dan halaman: tetap ada saat pengguna membuka detail batch lalu kembali.
 const ingatan = new Map();
 
+/** Porsi pada tahap terakhir batch, mis. { n: 118, kata: 'disajikan', dari: 120 }; dari = 0 bila sama dengan porsi awal. */
+function porsiAkhir(b) {
+  const [n, kata] = { 2: [b.porsi, 'dikirim'], 3: [b.porsiDiterima, 'diterima'], 4: [b.porsiSelesai, 'disajikan'], 5: [b.porsiSelesai, 'ditolak'] }[b.status] || [b.porsi, 'terdaftar'];
+  return { n, kata, dari: n === b.porsi ? 0 : b.porsi };
+}
+
+/** Satu baris tabel. Di HP kolom sekolah/dapur dan waktu disembunyikan; isinya pindah ke bawah kode dan status. */
+function Baris({ b, k, mitra, ke, dari }) {
+  const nav = useNavigate();
+  const { n, kata, dari: porsiAwal } = porsiAkhir(b);
+  const waktu = `${tanggalRingkas(waktuAkhir(b))}, ${jam(waktuAkhir(b))}`;
+  // Seluruh baris bisa diklik; tautan di kode tetap ada untuk keyboard dan pembaca layar.
+  const buka = (e) => { if (!e.target.closest('a')) nav(ke, { state: { dari } }); };
+  return (
+    <tr onClick={buka}>
+      <td><Link to={ke} state={{ dari }} className="kode-tautan">{b.kode}</Link><span className="cell-sub">{b.menu}</span><span className="cell-sub hanya-hp">{b[mitra]}</span></td>
+      <td className="hanya-lebar">{b[mitra]}</td>
+      <td>
+        <span className="chip-susun"><ChipStatus b={b} />{b.status < 4 && k.kode >= 2 && <ChipKelayakan kode={k.kode} />}</span>
+        {b.status === 5 && <span className="cell-sub">{b.alasanTolak}</span>}
+        <span className="cell-sub hanya-hp">{waktu}</span>
+      </td>
+      <td className="num-cell"><b>{n}</b><span className="cell-sub"><span className="hanya-lebar">{kata} </span>{porsiAwal > 0 && `dari ${porsiAwal}`}</span></td>
+      <td className="num-cell hanya-lebar">{waktu}<span className="cell-sub">{b.riwayat.at(-1)?.oleh}</span></td>
+    </tr>
+  );
+}
+
 /**
  * @param data batch yang termasuk riwayat halaman ini  @param mitra 'sekolah' | 'dapur' (saringan pihak lain)
- * @param ke (b) => rute detail  @param meta (b) => keterangan kartu  @param berjalan tampilkan saringan "Berjalan"
+ * @param ke (b) => rute detail  @param berjalan tampilkan saringan "Berjalan"
  */
-export default function DaftarRiwayat({ data, mitra, ke, meta, berjalan }) {
+export default function DaftarRiwayat({ data, mitra, ke, berjalan }) {
   const { profil, sekarang } = useSesi();
   const { pathname } = useLocation();
   const nilaiK = useKelayakan();
@@ -66,7 +95,21 @@ export default function DaftarRiwayat({ data, mitra, ke, meta, berjalan }) {
       </div>
 
       {hasil.length ? (
-        <div className="list">{terlihat.map((b) => <ItemBatch key={b.id} b={b} k={nilaiK(b)} ke={ke(b)} dari={pathname} meta={meta(b)} />)}</div>
+        <div className="tabel-wrap tabel-riwayat">
+          <table className="tabel">
+            <caption className="sr-only">Riwayat batch, catatan terbaru dulu</caption>
+            <thead>
+              <tr>
+                <th scope="col">Batch</th>
+                <th scope="col" className="hanya-lebar">{mitra === 'sekolah' ? 'Sekolah' : 'Dapur'}</th>
+                <th scope="col">Status</th>
+                <th scope="col">Porsi</th>
+                <th scope="col" className="hanya-lebar">Catatan terakhir</th>
+              </tr>
+            </thead>
+            <tbody>{terlihat.map((b) => <Baris key={b.id} b={b} k={nilaiK(b)} mitra={mitra} ke={ke(b)} dari={pathname} />)}</tbody>
+          </table>
+        </div>
       ) : <Kosong ikon="search" judul="Batch tidak ditemukan">Coba kata pencarian lain, atau longgarkan saringannya.</Kosong>}
       {sisa > 0 && (
         <button type="button" className="btn secondary block" onClick={() => atur({ ...s, tampil: s.tampil + PER_HALAMAN })}>

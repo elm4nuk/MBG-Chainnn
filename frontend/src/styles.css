@@ -651,6 +651,23 @@ input.invalid,textarea.invalid,[aria-invalid="true"]:not(.kode-input input){bord
 .saring-pilih{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .saring-pilih .compact-field{min-width:0}
 .saring-info{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;font-size:13px;font-weight:600;color:var(--muted)}
+.tabel-riwayat{border:1px solid var(--line);background:var(--surface)}
+.tabel-riwayat .tabel th{background:#F7F9FA;white-space:nowrap}
+.tabel-riwayat .tabel th,.tabel-riwayat .tabel td{padding:12px 14px}
+.tabel-riwayat .tabel td{font-weight:600;overflow-wrap:anywhere}
+.tabel-riwayat tbody tr{cursor:pointer}
+.tabel-riwayat tbody tr:hover{background:#F7F9FA}
+.tabel-riwayat .cell-sub{font-weight:500}
+.kode-tautan{font-size:15px;font-weight:800;white-space:nowrap;text-underline-offset:2px}
+.chip-susun{display:flex;flex-wrap:wrap;gap:4px}
+.hanya-hp{display:none}
+@media (max-width:767px){
+  .tabel-riwayat .hanya-hp{display:block}.tabel-riwayat .hanya-lebar{display:none}
+  .tabel-riwayat .tabel th,.tabel-riwayat .tabel td{padding:10px 8px}
+  .tabel-riwayat .tabel th:first-child,.tabel-riwayat .tabel td:first-child{width:44%;padding-left:12px}
+  .tabel-riwayat .tabel .num-cell{white-space:nowrap}
+  .tabel-riwayat .chip{font-size:12px;padding:4px 8px 4px 6px}
+}
 .rencana h3,.rekap h3{font-size:16px;font-weight:800;line-height:1.35}
 .rencana{align-content:space-between}
 .rencana-atas{display:flex;align-items:flex-start;gap:12px}
@@ -666,7 +683,7 @@ input.invalid,textarea.invalid,[aria-invalid="true"]:not(.kode-input input){bord
 .help.peringatan{color:var(--warn-ink)}
 input[type="date"]{min-width:0;-webkit-appearance:none;appearance:none}
 @media (max-width:480px){.saring .seg:has(>button:nth-child(4)){grid-template-columns:1fr 1fr}}
-@media (min-width:768px){.saring{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:end}.saring .search-field{grid-column:1/-1}}
+@media (min-width:1024px){.saring{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:end}.saring .search-field{grid-column:1/-1}}
 
 /* ================================================================== motion: singkat, fungsional, hormati reduced motion */
 @media (prefers-reduced-motion:no-preference){

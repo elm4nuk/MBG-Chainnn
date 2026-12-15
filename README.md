@@ -135,7 +135,7 @@ Data demo menyiapkan state Figma Hi-Fi MVP v2: setelah `npm run seed`, B-0001 su
 
 ## Riwayat dan rencana batch
 
-- **Riwayat** (dapur, kurir, PIC sekolah): cari kode/menu/sekolah, saring status, periode, dan sekolah/dapur. Kartu tampil 6 per halaman; saringan tetap terpasang setelah kembali dari detail batch.
+- **Riwayat** (dapur, kurir, PIC sekolah): cari kode/menu/sekolah, saring status, periode, dan sekolah/dapur. Tampil sebagai tabel, 10 baris per halaman (beranda tetap memakai kartu); saringan tetap terpasang setelah kembali dari detail batch.
 - **Rencana** (dapur): rekap per sekolah dihitung dari blockchain. Saran porsi = porsi tertinggi pada 3 batch terakhir yang disajikan. Rencana disimpan di `localStorage` browser, terpisah per kontrak dan per dapur, jadi tidak terlihat di perangkat lain. Yang tercatat di blockchain hanya batch yang dibuat lewat **Buat batch**.
 
 ## Pengujian

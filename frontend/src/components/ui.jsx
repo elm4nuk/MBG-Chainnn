@@ -258,15 +258,15 @@ export function Riwayat({ b, k, pic }) {
   );
 }
 
-/** Rute tombol Kembali di detail batch: halaman asal yang dititipkan ItemBatch (mis. Riwayat), atau beranda peran. */
+/** Rute tombol Kembali di detail batch: halaman asal yang dititipkan lewat state tautan (mis. Riwayat), atau beranda peran. */
 export const useAsal = (beranda) => useLocation().state?.dari || beranda;
 
-/** Kartu batch di daftar: kode + badge di kiri, sisa waktu berwarna di kanan, lalu menu dan keterangan. `dari`: lihat useAsal. */
-export function ItemBatch({ b, k, ke, dari, meta }) {
+/** Kartu batch di daftar: kode + badge di kiri, sisa waktu berwarna di kanan, lalu menu dan keterangan. */
+export function ItemBatch({ b, k, ke, meta }) {
   const aktif = b.status > 0 && b.status < 4 && b.waktuMasak;
   const nada = !aktif ? 'netral' : k.kode === 1 ? (b.status === 2 ? 'ink' : 'ok') : NADA_KELAYAKAN[k.kode];
   return (
-    <Link to={ke} state={dari ? { dari } : undefined} className="item">
+    <Link to={ke} className="item">
       <span className="item-atas">
         <span className="item-kiri">
           <b className="code">{b.kode}</b>
