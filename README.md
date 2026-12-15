@@ -40,7 +40,7 @@ Untuk presentasi di Mac, ikuti langkah lengkap di [DEMO-MAC.md](DEMO-MAC.md) (pe
 
 ```bash
 npm install          # sekali: kontrak, klien, dan aplikasi React
-npm test             # compile + 39 unit test + tabel gas
+npm test             # compile + 74 unit test + tabel gas
 
 npm run demo:start   # cara termudah: chain, deploy, seed, dan app dalam satu terminal
 ```
@@ -133,10 +133,15 @@ Data demo menyiapkan state Figma Hi-Fi MVP v2: setelah `npm run seed`, B-0001 su
 | `laporkanInsiden` | PIC sekolah tujuan / Puskesmas | UC-08 |
 | `lihatBatch`, `profilPetugas` (baca) | Siapa pun | UC-10, UC-12 |
 
+## Riwayat dan rencana batch
+
+- **Riwayat** (dapur, kurir, PIC sekolah): cari kode/menu/sekolah, saring status, periode, dan sekolah/dapur. Kartu tampil 6 per halaman; saringan tetap terpasang setelah kembali dari detail batch.
+- **Rencana** (dapur): rekap per sekolah dihitung dari blockchain. Saran porsi = porsi tertinggi pada 3 batch terakhir yang disajikan. Rencana disimpan di `localStorage` browser, terpisah per kontrak dan per dapur, jadi tidak terlihat di perangkat lain. Yang tercatat di blockchain hanya batch yang dibuat lewat **Buat batch**.
+
 ## Pengujian
 
-- `npm test`: 39 unit test untuk kontrak, klien viem, dan aturan alur PIC. Tes kontrak memakai Hardhat Network in-process (hardfork shanghai), termasuk aturan 4 jam dengan memajukan jam blockchain dan 9 tes "Coba lagi tidak mencatat dua kali" (jawaban node hilang, hash sudah diketahui, kiriman tidak sampai, nonce dipakai perangkat lain).
-- `npm run test:e2e` (opsional): menyalakan chain uji terpisah di port 8546, deploy + seed, build + preview, lalu menjalankan 35 langkah Playwright untuk semua peran. Runner memulihkan berkas deployment demo dan menghentikan hanya proses uji miliknya. Termasuk pemeriksaan navigasi Admin, panel bukti transaksi, fokus dialog, penerimaan terlambat, dashboard mobile tanpa overflow horizontal, dan pemulihan koneksi: putus sebelum transaksi terkirim, serta jawaban node hilang setelah transaksi masuk blok (PIC, laporan insiden, dan batch baru; jumlah transaksi akun dicek naik tepat satu). Setelah itu `tools/responsif_playwright.py` membuka 19 halaman semua peran di lebar 375, 768, 1024, dan 1440 px (76 pemeriksaan: tanpa scroll horizontal, satu navigasi terlihat, tanpa error console) dan menyimpan screenshot di `tools/shots/responsif/`. Port bisa diganti dengan `E2E_CHAIN_PORT` / `E2E_APP_PORT`, interpreter Python dengan `PYTHON=`. Prasyarat: `pip install playwright && playwright install chromium`.
+- `npm test`: 74 unit test untuk kontrak, klien viem, relayer, aturan alur PIC, saringan riwayat, dan rencana batch. Tes kontrak memakai Hardhat Network in-process (hardfork shanghai), termasuk aturan 4 jam dengan memajukan jam blockchain dan 9 tes "Coba lagi tidak mencatat dua kali" (jawaban node hilang, hash sudah diketahui, kiriman tidak sampai, nonce dipakai perangkat lain).
+- `npm run test:e2e` (opsional): menyalakan chain uji terpisah di port 8546, deploy + seed, build + preview, lalu menjalankan 40 langkah Playwright untuk semua peran. Runner memulihkan berkas deployment demo dan menghentikan hanya proses uji miliknya. Termasuk pemeriksaan navigasi Admin, panel bukti transaksi, fokus dialog, penerimaan terlambat, dashboard mobile tanpa overflow horizontal, dan pemulihan koneksi: putus sebelum transaksi terkirim, serta jawaban node hilang setelah transaksi masuk blok (PIC, laporan insiden, dan batch baru; jumlah transaksi akun dicek naik tepat satu). Setelah itu `tools/responsif_playwright.py` membuka 23 halaman semua peran di lebar 375, 768, 1024, dan 1440 px (92 pemeriksaan: tanpa scroll horizontal, satu navigasi terlihat, tanpa error console) dan menyimpan screenshot di `tools/shots/responsif/`. Port bisa diganti dengan `E2E_CHAIN_PORT` / `E2E_APP_PORT`, interpreter Python dengan `PYTHON=`. Prasyarat: `pip install playwright && playwright install chromium`.
 
 ## Demo testnet Sepolia
 
