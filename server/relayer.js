@@ -31,13 +31,19 @@ export const METODE_BACA = new Set([
   'eth_getTransactionCount',
 ]);
 export const RPC_CADANGAN_BAWAAN = 'https://ethereum-sepolia-rpc.publicnode.com';
-// Selalu dicoba paling akhir: RPC publik yang (saat dicek Desember 2026) masih menyimpan log blok lama. publicnode sudah
-// memangkasnya ("pruned history unavailable"), padahal daftar petugas dan batch dibaca dari event sejak blok deploy.
-export const RPC_ARSIP_BAWAAN = 'https://sepolia.drpc.org';
-/** Node menjawab, tetapi tidak menyimpan data lama yang diminta: tanyakan ke hulu berikutnya. */
-export const dataDipangkas = (error) => error?.code === 4444 || /prun|history unavailable|missing trie node|archive/i.test(error?.message || '');
+// Selalu dicoba paling akhir, berurutan: RPC publik yang (dicek 21 Des 2026) masih menyimpan log blok lama. publicnode
+// sudah memangkasnya ("pruned history unavailable"), padahal daftar petugas dan batch dibaca dari event sejak blok deploy.
+// ethpandaops (Ethereum Foundation) melayani ±10.000 blok per eth_getLogs; drpc gratis hanya 100 blok (cadangan terakhir).
+export const RPC_ARSIP_BAWAAN = ['https://rpc.sepolia.ethpandaops.io', 'https://sepolia.drpc.org'];
+/**
+ * Node menjawab, tetapi tidak bisa melayani permintaan ini: data lama sudah dipangkas, atau paketnya membatasi rentang
+ * blok eth_getLogs (Alchemy gratis: 10 blok). Tanyakan ke hulu berikutnya.
+ */
+export const dataDipangkas = (error) => error?.code === 4444
+  || /prun|history unavailable|missing trie node|archive|block range|range limit|free tier|too many blocks|exceed.*range/i.test(error?.message || '');
 
 const BATAS_BODY = 64 * 1024;
+const LEWATI_MS = 10 * 60_000;
 const BATAS_BATCH = 25;
 
 /** Error JSON-RPC milik relayer. kode = penanda untuk klien, code = kode JSON-RPC. */
@@ -123,12 +129,21 @@ export function buatRelayer({
    * Teruskan ke hulu; coba hulu berikutnya kalau jaringan/HTTP gagal atau node tidak menyimpan data lama yang diminta.
    * Error lain dari node (mis. revert) dikembalikan apa adanya.
    */
+  // Hulu yang baru menolak suatu metode karena batas paket / data dipangkas dilewati sementara untuk metode itu, supaya
+  // ratusan potongan eth_getLogs tidak masing-masing mencoba dulu ke node yang pasti menolak.
+  const dilewati = new Map(); // `${indeks hulu}:${metode}` → waktu boleh dicoba lagi
   async function teruskan(method, params = []) {
     let terakhir;
-    for (const fn of hulu) {
+    for (const [i, fn] of hulu.entries()) {
+      const akhir = i === hulu.length - 1;
+      if (!akhir && (dilewati.get(`${i}:${method}`) || 0) > Date.now()) continue;
       try {
         const r = await fn({ jsonrpc: '2.0', id: 1, method, params });
-        if (r?.error && dataDipangkas(r.error) && fn !== hulu.at(-1)) { terakhir = new Error(r.error.message); continue; }
+        if (r?.error && dataDipangkas(r.error) && !akhir) {
+          dilewati.set(`${i}:${method}`, Date.now() + LEWATI_MS);
+          terakhir = new Error(r.error.message);
+          continue;
+        }
         return r;
       } catch (e) {
         terakhir = e;
@@ -283,7 +298,7 @@ export function relayerDariEnv(env = process.env) {
   } catch {
     throw new Error('AKUN_DEMO_KEYS bukan JSON yang valid.');
   }
-  const url = [env.SEPOLIA_RPC_URL, env.SEPOLIA_RPC_CADANGAN || RPC_CADANGAN_BAWAAN, RPC_ARSIP_BAWAAN].filter(Boolean);
+  const url = [env.SEPOLIA_RPC_URL, env.SEPOLIA_RPC_CADANGAN || RPC_CADANGAN_BAWAAN, ...RPC_ARSIP_BAWAAN].filter(Boolean);
   const angka = (nama, bawaan) => (env[nama] ? Number(env[nama]) : bawaan);
   let adminAlamat = '';
   try { adminAlamat = require('../frontend/public/akun-demo-sepolia.json').admin?.akun || ''; } catch { /* belum di-seed */ }

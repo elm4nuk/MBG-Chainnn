@@ -237,6 +237,23 @@ describe('Relayer demo testnet', function () {
     await assert.rejects(klienLewat(buat({ hulu: [dipangkas] })).daftarPetugas(), (e) => e.kode === 'DataLama' && e.jenis === 'jaringan');
   });
 
+  it('paket RPC yang membatasi rentang blok eth_getLogs dilewati, panggilan lain tetap ke RPC utama', async function () {
+    let utama = 0;
+    const terbatas = async (p) => {
+      utama += 1;
+      return p.method === 'eth_getLogs'
+        ? { jsonrpc: '2.0', id: p.id, error: { code: -32600, message: 'Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range.' } }
+        : huluHardhat(p);
+    };
+    const r = buat({ hulu: [terbatas, huluHardhat] });
+    assert.ok((await rpc('eth_getLogs', [{ address: alamat, fromBlock: '0x0', toBlock: 'latest' }], r)).result.length > 0);
+    const sebelum = utama;
+    await rpc('eth_getLogs', [{ address: alamat, fromBlock: '0x0', toBlock: 'latest' }], r);
+    assert.equal(utama, sebelum, 'eth_getLogs berikutnya langsung ke hulu lain');
+    assert.equal(Number((await rpc('eth_chainId', [], r)).result), chainId);
+    assert.equal(utama, sebelum + 1, 'eth_chainId tetap dijawab RPC utama');
+  });
+
   it('handler HTTP: info GET tanpa rahasia, kode demo, JSON rusak, batch', async function () {
     const r = buat({ kodeDemo: 'kelas-dtsc' });
     const info = await (await r.tangani(new Request('http://x/rpc'))).json();
