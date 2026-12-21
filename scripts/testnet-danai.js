@@ -1,10 +1,12 @@
 // Bagikan Sepolia ETH dari deployer ke 7 akun petugas demo sampai mencapai targetnya.
 //   npm run testnet:danai             kirim
 //   npm run testnet:danai -- --coba   hanya tampilkan rencana, tidak mengirim
+//   npm run testnet:danai -- --target 0.15   naikkan target tiap akun petugas jadi minimal 0.15 ETH
 //
 // Aman dijalankan berulang (idempoten): akun yang saldonya masih ≥ setengah target dilewati, dan akun yang
 // kurang hanya ditambah selisihnya. Deployer selalu menyisakan saldo untuk deploy + seed miliknya sendiri.
 import { fileURLToPath } from 'node:url';
+import { parseEther } from 'viem';
 import { akunTestnet, muatEnv, sambungTestnet } from './util.js';
 import { bacaSaldo, cetakTabel, eth } from './testnet-saldo.js';
 
@@ -14,6 +16,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const t = await sambungTestnet();
   const akun = await akunTestnet();
   const hasil = await bacaSaldo(t, akun);
+  const iTarget = process.argv.indexOf('--target');
+  if (iTarget > 0) {
+    const minimal = parseEther(process.argv[iTarget + 1] || '');
+    if (minimal <= 0n) { console.error('✗ --target butuh jumlah ETH, mis. --target 0.15'); process.exit(1); }
+    hasil.daftar = hasil.daftar.map((d, i) => (i && d.target < minimal ? { ...d, target: minimal } : d));
+  }
   const [deployer, ...petugas] = hasil.daftar;
 
   // 1. Siapa yang perlu ditambah, dan berapa.
