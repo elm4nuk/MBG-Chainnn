@@ -31,6 +31,11 @@ export const METODE_BACA = new Set([
   'eth_getTransactionCount',
 ]);
 export const RPC_CADANGAN_BAWAAN = 'https://ethereum-sepolia-rpc.publicnode.com';
+// Selalu dicoba paling akhir: RPC publik yang (saat dicek Desember 2026) masih menyimpan log blok lama. publicnode sudah
+// memangkasnya ("pruned history unavailable"), padahal daftar petugas dan batch dibaca dari event sejak blok deploy.
+export const RPC_ARSIP_BAWAAN = 'https://sepolia.drpc.org';
+/** Node menjawab, tetapi tidak menyimpan data lama yang diminta: tanyakan ke hulu berikutnya. */
+export const dataDipangkas = (error) => error?.code === 4444 || /prun|history unavailable|missing trie node|archive/i.test(error?.message || '');
 
 const BATAS_BODY = 64 * 1024;
 const BATAS_BATCH = 25;
@@ -114,12 +119,17 @@ export function buatRelayer({
     return jalan;
   };
 
-  /** Teruskan ke hulu; coba hulu berikutnya kalau jaringan/HTTP gagal (bukan kalau node menjawab error). */
+  /**
+   * Teruskan ke hulu; coba hulu berikutnya kalau jaringan/HTTP gagal atau node tidak menyimpan data lama yang diminta.
+   * Error lain dari node (mis. revert) dikembalikan apa adanya.
+   */
   async function teruskan(method, params = []) {
     let terakhir;
     for (const fn of hulu) {
       try {
-        return await fn({ jsonrpc: '2.0', id: 1, method, params });
+        const r = await fn({ jsonrpc: '2.0', id: 1, method, params });
+        if (r?.error && dataDipangkas(r.error) && fn !== hulu.at(-1)) { terakhir = new Error(r.error.message); continue; }
+        return r;
       } catch (e) {
         terakhir = e;
       }
@@ -273,7 +283,7 @@ export function relayerDariEnv(env = process.env) {
   } catch {
     throw new Error('AKUN_DEMO_KEYS bukan JSON yang valid.');
   }
-  const url = [env.SEPOLIA_RPC_URL, env.SEPOLIA_RPC_CADANGAN || RPC_CADANGAN_BAWAAN].filter(Boolean);
+  const url = [env.SEPOLIA_RPC_URL, env.SEPOLIA_RPC_CADANGAN || RPC_CADANGAN_BAWAAN, RPC_ARSIP_BAWAAN].filter(Boolean);
   const angka = (nama, bawaan) => (env[nama] ? Number(env[nama]) : bawaan);
   let adminAlamat = '';
   try { adminAlamat = require('../frontend/public/akun-demo-sepolia.json').admin?.akun || ''; } catch { /* belum di-seed */ }

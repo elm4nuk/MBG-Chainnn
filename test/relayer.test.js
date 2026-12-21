@@ -225,6 +225,18 @@ describe('Relayer demo testnet', function () {
     assert.ok(!g.error.message.includes('rahasia.example'), 'URL hulu (bisa berisi API key) tidak bocor');
   });
 
+  it('node yang sudah memangkas log lama dilewati, hulu berikutnya yang menjawab', async function () {
+    const dipangkas = async (p) => (p.method === 'eth_getLogs'
+      ? { jsonrpc: '2.0', id: p.id, error: { code: 4444, message: 'pruned history unavailable' } } : huluHardhat(p));
+    const r = buat({ hulu: [dipangkas, huluHardhat] });
+    const j = await rpc('eth_getLogs', [{ address: alamat, fromBlock: '0x0', toBlock: 'latest' }], r);
+    assert.ok(Array.isArray(j.result) && j.result.length > 0);
+    assert.ok((await klienLewat(r).daftarPetugas()).length >= 7);
+    const sendiri = await rpc('eth_getLogs', [{ address: alamat, fromBlock: '0x0', toBlock: 'latest' }], buat({ hulu: [dipangkas] }));
+    assert.match(sendiri.error.message, /pruned/);
+    await assert.rejects(klienLewat(buat({ hulu: [dipangkas] })).daftarPetugas(), (e) => e.kode === 'DataLama' && e.jenis === 'jaringan');
+  });
+
   it('handler HTTP: info GET tanpa rahasia, kode demo, JSON rusak, batch', async function () {
     const r = buat({ kodeDemo: 'kelas-dtsc' });
     const info = await (await r.tangani(new Request('http://x/rpc'))).json();

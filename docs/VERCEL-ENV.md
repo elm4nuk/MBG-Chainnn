@@ -54,7 +54,7 @@ Vercel → **Settings** → **Environment Variables**. Centang **Production** da
 |---|---|---|---|
 | `AKUN_DEMO_KEYS` | 🔒 rahasia, server | **wajib** | Nilai baris `AKUN_DEMO_KEYS` di `.env`, yaitu teks setelah tanda `=` (JSON berisi 7 kunci petugas) |
 | `SEPOLIA_RPC_URL` | 🔒 rahasia, server | opsional | URL RPC Alchemy/Infura kalau punya. Kosong = RPC publik `ethereum-sepolia-rpc.publicnode.com` |
-| `SEPOLIA_RPC_CADANGAN` | server | opsional | RPC cadangan kalau yang utama gagal (bawaan: publicnode) |
+| `SEPOLIA_RPC_CADANGAN` | server | opsional | RPC cadangan kalau yang utama gagal (bawaan: publicnode). Terakhir selalu dicoba `sepolia.drpc.org`, yang masih menyimpan log lama |
 | `MBG_KONTRAK` | server | opsional | Alamat kontrak. Kosong = dari `frontend/public/kontrak-sepolia.json` |
 | `DEMO_KODE` | server | **jangan diisi dulu** | Kode akses kelas. Halaman aplikasi belum punya kolom untuk mengisinya, jadi kalau di-set, aplikasi tidak bisa memanggil relayer |
 | `RATE_TX_PER_MENIT` | server | opsional | Batas transaksi per IP per menit (bawaan 40). Satu kelas di Wi-Fi kampus biasanya berbagi 1 IP |

@@ -184,7 +184,7 @@ function Petugas() {
     const alamat = akun.trim().toLowerCase();
     if (!/^0x[0-9a-f]{40}$/.test(alamat)) g.akun = 'Pilih atau isi alamat akun yang valid (0x…).';
     else if (/^0x0{40}$/.test(alamat)) g.akun = 'Alamat nol tidak dapat digunakan sebagai akun petugas.';
-    else if (terdaftar.has(alamat)) g.akun = 'Akun ini sudah terdaftar. Pilih akun Ganache lain.';
+    else if (terdaftar.has(alamat)) g.akun = 'Akun ini sudah terdaftar. Pilih akun demo lain.';
     if (!org) g.org = 'Pilih organisasi.';
     if (nama.trim().length < 2) g.nama = 'Isi nama petugas.';
     setGalat(g);
@@ -205,7 +205,7 @@ function Petugas() {
       <div className="content dashboard-content">
         <section className="dashboard-intro" aria-labelledby="judul-petugas">
           <div><span className="section-kicker">Kontrol akses</span><h2 id="judul-petugas">Kelola petugas jaringan</h2></div>
-          <p>Hubungkan akun Ganache ke organisasi dan tinjau status akses pencatatan.</p>
+          <p>Hubungkan akun demo ke organisasi dan tinjau status akses pencatatan.</p>
         </section>
         {data && (
           <div className="stats admin-stats three" role="list" aria-label="Ringkasan petugas">

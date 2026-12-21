@@ -102,6 +102,9 @@ export function terjemahkanError(e, abi) {
   if (/fetch failed|failed to fetch|load failed|networkerror|HTTP request failed|ECONNREFUSED|ENOTFOUND|network|connection|timeout|socket/i.test(teks + String(e?.cause?.message || ''))) {
     return new KesalahanMBG('jaringan', 'Jaringan', 'Tidak dapat terhubung ke jaringan MBG-Chain. Periksa koneksi lalu coba lagi.', teks);
   }
+  if (/prun|history unavailable|missing trie node/i.test(teks)) {
+    return new KesalahanMBG('jaringan', 'DataLama', 'Server blockchain sedang tidak bisa membaca data lama. Coba lagi sebentar.', teks);
+  }
   return new KesalahanMBG('ditolak', 'TidakDiketahui', 'Transaksi dibatalkan oleh smart contract.', teks);
 }
 
