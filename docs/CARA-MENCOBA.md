@@ -51,4 +51,4 @@ Kerjakan berurutan, seperti quest. Pakai satu batch yang sama dari awal sampai a
 | "Saldo akun demo habis" | Hubungi tim. Kami akan mengisi ulang saldo testnet. |
 | Loading lama atau "Tidak terhubung" | Jaringan Sepolia sedang lambat. Muat ulang, lalu tunggu ±30 detik. |
 
-Kontrak di Etherscan (kode sumber terverifikasi): https://sepolia.etherscan.io/address/0x4401f6e6bAEe3051124441300e12bDF587a1568c#code
+Kontrak di Etherscan (kode sumber terverifikasi): https://sepolia.etherscan.io/address/0x03b5b422b279170BFACDBcf582067Fde42475586#code

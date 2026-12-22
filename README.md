@@ -152,9 +152,9 @@ Kontrak `MBGChain` sudah berjalan di testnet publik **Sepolia** (chainId 1115511
 
 | | |
 |---|---|
-| Alamat kontrak | [`0x4401f6e6bAEe3051124441300e12bDF587a1568c`](https://sepolia.etherscan.io/address/0x4401f6e6bAEe3051124441300e12bDF587a1568c) |
-| Source code terverifikasi | [Tab Contract di Etherscan](https://sepolia.etherscan.io/address/0x4401f6e6bAEe3051124441300e12bDF587a1568c#code) |
-| Transaksi deploy | [`0x6136f3a7…bfe738`](https://sepolia.etherscan.io/tx/0x6136f3a70120a601da493b4499c720799be89ea80d37ace45126465f40bfe738), blok 12.337.855, 14 Desember 2026 |
+| Alamat kontrak | [`0x03b5b422b279170BFACDBcf582067Fde42475586`](https://sepolia.etherscan.io/address/0x03b5b422b279170BFACDBcf582067Fde42475586) |
+| Source code terverifikasi | [Tab Contract di Etherscan](https://sepolia.etherscan.io/address/0x03b5b422b279170BFACDBcf582067Fde42475586#code) |
+| Transaksi deploy | [`0x38a7a922…ce8ebb`](https://sepolia.etherscan.io/tx/0x38a7a922437c7b77a4114e21e3853ebac9d7e825cae8102dd8d5a986a5ce8ebb), blok 12.388.098, 22 Desember 2026 (deploy ulang untuk hash foto bukti; kontrak lama `0x4401…568c` tidak dipakai lagi) |
 | Admin (BGN demo) | [`0x54ce158c1B648BC751ABf1e11c34a589f229a2A2`](https://sepolia.etherscan.io/address/0x54ce158c1B648BC751ABf1e11c34a589f229a2A2) |
 | Compiler | solc 0.8.30, EVM `paris`, optimizer 200 runs |
 | Batas konsumsi | **20 menit** (peringatan 5 menit sebelum batas) |
