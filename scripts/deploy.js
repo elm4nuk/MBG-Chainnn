@@ -143,8 +143,18 @@ if (fs.existsSync(path.join(ROOT, 'frontend'))) {
   if (jaringan === 'sepolia') tulisJson('frontend/public/kontrak-sepolia.json', untukApp);
 }
 
-// Cek koneksi: baca kembali data dari kontrak yang baru di-deploy.
-const baca = (functionName) => publik.readContract({ address: info.address, abi: artefak.abi, functionName });
+// Cek koneksi: baca kembali data dari kontrak yang baru di-deploy. RPC publik = banyak node di balik load balancer;
+// node yang menjawab bisa beberapa blok tertinggal dan belum "melihat" kontraknya, jadi dicoba ulang sebentar.
+const baca = async (functionName) => {
+  for (let coba = 1; ; coba += 1) {
+    try {
+      return await publik.readContract({ address: info.address, abi: artefak.abi, functionName });
+    } catch (e) {
+      if (coba >= 8) throw e;
+      await new Promise((r) => setTimeout(r, 4_000));
+    }
+  }
+};
 const [adminTerbaca, batas] = await Promise.all([baca('admin'), baca('BATAS_KONSUMSI')]);
 console.log(`✔ MBGChain ter-deploy di ${info.address}`);
 console.log(`  blok ${info.blockNumber} · gas ${info.gasUsed.toLocaleString('id-ID')} · admin terbaca ${adminTerbaca}`);

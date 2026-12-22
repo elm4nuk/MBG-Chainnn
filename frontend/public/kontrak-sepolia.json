@@ -1,8 +1,8 @@
 {
   "jaringan": "sepolia",
   "chainId": 11155111,
-  "address": "0x4401f6e6bAEe3051124441300e12bDF587a1568c",
-  "blockNumber": 12337855,
+  "address": "0x03b5b422b279170BFACDBcf582067Fde42475586",
+  "blockNumber": 12388098,
   "batasKonsumsi": 1200,
   "ambangPeringatan": 300,
   "batasMenit": 20,
@@ -68,6 +68,11 @@
     {
       "inputs": [],
       "name": "BukanPetugas",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "BuktiFotoWajib",
       "type": "error"
     },
     {
@@ -202,6 +207,12 @@
           "internalType": "uint32",
           "name": "porsiDiterima",
           "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "hashFoto",
+          "type": "bytes32"
         }
       ],
       "name": "BatchDiterima",
@@ -239,6 +250,12 @@
           "internalType": "string",
           "name": "catatan",
           "type": "string"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "hashFoto",
+          "type": "bytes32"
         }
       ],
       "name": "BatchDitolak",
@@ -264,6 +281,12 @@
           "internalType": "uint64",
           "name": "batasKonsumsi",
           "type": "uint64"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "hashFoto",
+          "type": "bytes32"
         }
       ],
       "name": "BatchSelesaiMasak",
@@ -289,6 +312,12 @@
           "internalType": "string",
           "name": "keterangan",
           "type": "string"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "hashFoto",
+          "type": "bytes32"
         }
       ],
       "name": "InsidenDilaporkan",
@@ -433,6 +462,11 @@
           "internalType": "uint256",
           "name": "id",
           "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "hashFoto",
+          "type": "bytes32"
         }
       ],
       "name": "catatSelesaiMasak",
@@ -582,6 +616,11 @@
           "internalType": "string",
           "name": "keterangan",
           "type": "string"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "hashFoto",
+          "type": "bytes32"
         }
       ],
       "name": "laporkanInsiden",
@@ -816,6 +855,11 @@
           "internalType": "uint32",
           "name": "porsiDiterima",
           "type": "uint32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "hashFoto",
+          "type": "bytes32"
         }
       ],
       "name": "terimaBatch",
@@ -844,6 +888,11 @@
           "internalType": "string",
           "name": "catatan",
           "type": "string"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "hashFoto",
+          "type": "bytes32"
         }
       ],
       "name": "tolakBatch",
