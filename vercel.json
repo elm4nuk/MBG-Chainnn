@@ -12,7 +12,8 @@
       "maxDuration": 60
     },
     "api/bukti.js": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "includeFiles": "frontend/public/kontrak-sepolia.json"
     }
   },
   "rewrites": [

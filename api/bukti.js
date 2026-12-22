@@ -4,10 +4,13 @@
 import { createRequire } from 'node:module';
 import { layananBuktiDariEnv } from '../server/bukti.js';
 
+// Pola `const require = createRequire(…)` + require('…json') sengaja sama dengan server/relayer.js: pelacak berkas
+// Vercel mengenali pola ini, sehingga kontrak-sepolia.json ikut dikemas ke dalam Function.
+const require = createRequire(import.meta.url);
 let layanan;
 let galatAwal;
 try {
-  layanan = layananBuktiDariEnv(process.env, createRequire(import.meta.url)('../frontend/public/kontrak-sepolia.json'));
+  layanan = layananBuktiDariEnv(process.env, require('../frontend/public/kontrak-sepolia.json'));
 } catch (e) {
   galatAwal = e.message; // mis. SUPABASE_URL belum diisi; pesan tidak memuat kunci
 }
