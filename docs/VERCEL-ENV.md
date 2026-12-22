@@ -128,6 +128,8 @@ Semua baris harus ✔. Arti baris yang paling sering merah:
 | `Relayer /rpc → HTTP 404` | Folder `api/` tidak ikut ter-deploy | Langkah 1 |
 | Build Logs: `location /vercel/build/frontend` + `Missing script: "testnet:build"` | Root Directory masih `frontend`. Kotak Root Directory punya tombol **Save sendiri**, jadi mudah terlewat | Kosongkan Root Directory → klik Save di kotak itu → deploy ulang |
 | Build hijau tapi tetap 404 | Yang di-Redeploy adalah deployment lama (commit sebelum relayer), biasanya yang berlabel *Current* | Di Deployments, pilih deployment dengan commit terbaru `main`, baru Redeploy |
+| `/api/bukti → HTTP 503` dengan pesan `SUPABASE_URL dan SUPABASE_SECRET_KEY wajib diisi` | Env Supabase belum terbaca oleh deployment ini: nama salah ketik, tidak dicentang **Production**, diisi sebagai *Shared Environment Variable* di level Team tanpa di-link ke project, atau env diisi setelah deployment dibuat | Betulkan di Settings → Environment Variables project, lalu Redeploy deployment terbaru (env hanya terbaca oleh deployment yang dibuat sesudahnya) |
+| `/api/bukti → HTTP 503` dengan pesan `Cannot find module '../frontend/public/kontrak-sepolia.json'` | Berkas JSON tidak ikut dikemas ke Function | Sudah diperbaiki: `api/bukti.js` memakai `import … with { type: 'json' }` |
 | Status GitHub `Skipped - Not affected` | Commit tidak mengubah file apa pun (mis. commit kosong), jadi Vercel melewati deploy | Push commit yang benar-benar mengubah file, atau Redeploy deployment commit terbaru dari dashboard |
 | `[RelayerBelumSiap] … AKUN_DEMO_KEYS` | Env variable belum terisi atau belum Redeploy | Langkah 2, lalu Redeploy |
 | `[SaldoDemoHabis]` | Saldo akun petugas habis | `npm run testnet:saldo`, lalu `npm run testnet:danai` |
