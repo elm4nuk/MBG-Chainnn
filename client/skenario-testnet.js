@@ -5,7 +5,7 @@
 // belum ada yang dikirim. Dipakai oleh scripts/testnet-seed.js (Sepolia) dan scripts/testnet-perkiraan.js
 // (menghitung gas di Hardhat lokal sebelum menghabiskan Sepolia ETH).
 import { getAddress, parseEventLogs } from 'viem';
-import { ADMIN_DEMO, ORGANISASI, PETUGAS_DEMO } from './skenario-demo.js';
+import { ADMIN_DEMO, ORGANISASI, PETUGAS_DEMO, unggahTanpaBerkas } from './skenario-demo.js';
 
 const STATUS = { Terdaftar: 0, SelesaiMasak: 1, DalamPerjalanan: 2, Diterima: 3, Disajikan: 4, Ditolak: 5 };
 const KONDISI_TIDAK_LAYAK = 2; // AlasanTolak.KondisiTidakLayak: sah kapan saja (alasan "lewat batas" butuh menunggu batas)
@@ -17,7 +17,7 @@ const KONDISI_TIDAK_LAYAK = 2; // AlasanTolak.KondisiTidakLayak: sah kapan saja 
  */
 export const RENCANA_BATCH = [
   { dapur: 'SPPG-CB-007', sekolah: 'sdn03', porsi: 120, menu: 'Nasi, ayam teriyaki, tumis buncis, pisang',
-    kurir: 'KUR-MLC-012', pic: 'PIC-RI03-021', sampai: STATUS.Disajikan, sajikan: 118, insiden: ['PKM-CKG-002'] },
+    kurir: 'KUR-MLC-012', pic: 'PIC-RI03-021', sampai: STATUS.Disajikan, sajikan: 118, insiden: ['PKM-CKG-002'], fotoTerima: true },
   { dapur: 'SPPG-CB-007', sekolah: 'sdn03', porsi: 120, menu: 'Nasi uduk, telur balado, tumis kangkung, jeruk',
     kurir: 'KUR-MLC-012', pic: 'PIC-RI03-021', sampai: STATUS.Diterima },
   { dapur: 'SPPG-CB-007', sekolah: 'sdn03', porsi: 96, menu: 'Nasi, ikan kembung bumbu kuning, sayur sop, semangka',
@@ -45,10 +45,11 @@ const KETERANGAN_INSIDEN = {
  * @param o.akun    { admin, petugas: { 'SPPG-CB-007': akun, … } }. Akun = alamat (node lokal) atau LocalAccount (kunci).
  * @param o.kabar   (pesan) => void, untuk progres
  * @param o.coba    true = hanya susun daftar transaksi yang belum ada, tidak mengirim apa pun
+ * @param o.unggahFoto async ({ batch, tahap, akun }) => hash. Dipanggil tepat sebelum transaksi yang membawa foto.
  * @returns {{ akunDemo, gasPerAkun: Record<string, number>, idBatch: number[], terkirim: number }}
  *          atau, kalau coba: {{ rencana: { idAkun, fungsi, ket }[] }}
  */
-export async function isiDataTestnet({ publik, dompet, alamat, abi, akun, kabar = () => {}, coba = false }) {
+export async function isiDataTestnet({ publik, dompet, alamat, abi, akun, kabar = () => {}, coba = false, unggahFoto = unggahTanpaBerkas }) {
   const alamatDari = (a) => getAddress(typeof a === 'string' ? a : a.address);
   const baca = (functionName, ...args) => publik.readContract({ address: alamat, abi, functionName, args });
   const akunPetugas = (id) => {
@@ -57,8 +58,10 @@ export async function isiDataTestnet({ publik, dompet, alamat, abi, akun, kabar 
   };
 
   // ---------------------------------------------------------------- 1. Susun daftar transaksi yang belum ada
-  const rencana = []; // { id akun, akun, fungsi, args, ket }
-  const tambah = (idAkun, a, fungsi, args, ket) => rencana.push({ idAkun, akun: a, fungsi, args, ket });
+  const rencana = []; // { id akun, akun, fungsi, args, ket, foto? }
+  const TANPA_FOTO = `0x${'0'.repeat(64)}`;
+  // foto = { batch, tahap }: argumen terakhir (hash foto) diisi saat dikirim, setelah foto contoh diunggah.
+  const tambah = (idAkun, a, fungsi, args, ket, foto) => rencana.push({ idAkun, akun: a, fungsi, args, ket, foto });
 
   const jumlahOrg = Number(await baca('jumlahOrganisasi'));
   const org = {};
@@ -93,15 +96,22 @@ export async function isiDataTestnet({ publik, dompet, alamat, abi, akun, kabar 
     }
     const kode = `B-${String(i + 1).padStart(4, '0')}`;
     if (status < STATUS.Terdaftar) tambah(r.dapur, akunPetugas(r.dapur), 'daftarkanBatch', [org[r.sekolah], r.menu, r.porsi], `${kode} didaftarkan`);
-    if (r.sampai >= STATUS.SelesaiMasak && status < STATUS.SelesaiMasak) tambah(r.dapur, akunPetugas(r.dapur), 'catatSelesaiMasak', [id], `${kode} selesai masak`);
+    const nomor = i + 1;
+    if (r.sampai >= STATUS.SelesaiMasak && status < STATUS.SelesaiMasak) {
+      tambah(r.dapur, akunPetugas(r.dapur), 'catatSelesaiMasak', [id, TANPA_FOTO], `${kode} selesai masak (berfoto)`, { batch: nomor, tahap: 'masak' });
+    }
     if (r.sampai >= STATUS.DalamPerjalanan && status < STATUS.DalamPerjalanan) tambah(r.kurir, akunPetugas(r.kurir), 'ambilBatch', [id], `${kode} diambil kurir`);
-    if (r.sampai >= STATUS.Diterima && status < STATUS.Diterima) tambah(r.pic, akunPetugas(r.pic), 'terimaBatch', [id, r.porsi], `${kode} diterima sekolah`);
+    if (r.sampai >= STATUS.Diterima && status < STATUS.Diterima) {
+      tambah(r.pic, akunPetugas(r.pic), 'terimaBatch', [id, r.porsi, TANPA_FOTO], `${kode} diterima sekolah${r.fotoTerima ? ' (berfoto)' : ''}`,
+        r.fotoTerima ? { batch: nomor, tahap: 'terima' } : undefined);
+    }
     if (r.sampai === STATUS.Disajikan && status < STATUS.Disajikan) tambah(r.pic, akunPetugas(r.pic), 'catatPenyajian', [id, r.sajikan], `${kode} disajikan`);
     if (r.sampai === STATUS.Ditolak && status < STATUS.Disajikan) {
-      tambah(r.pic, akunPetugas(r.pic), 'tolakBatch', [id, KONDISI_TIDAK_LAYAK, r.porsi, r.catatanTolak], `${kode} ditolak sekolah`);
+      tambah(r.pic, akunPetugas(r.pic), 'tolakBatch', [id, KONDISI_TIDAK_LAYAK, r.porsi, r.catatanTolak, TANPA_FOTO], `${kode} ditolak sekolah (berfoto)`, { batch: nomor, tahap: 'tolak' });
     }
     for (const pelapor of (r.insiden || []).slice(insidenAda)) {
-      tambah(pelapor, akunPetugas(pelapor), 'laporkanInsiden', [id, KETERANGAN_INSIDEN[pelapor]], `${kode} laporan insiden`);
+      const foto = pelapor === 'PKM-CKG-002' ? { batch: nomor, tahap: 'insiden' } : undefined; // satu laporan berfoto, satu tanpa
+      tambah(pelapor, akunPetugas(pelapor), 'laporkanInsiden', [id, KETERANGAN_INSIDEN[pelapor], TANPA_FOTO], `${kode} laporan insiden${foto ? ' (berfoto)' : ''}`, foto);
     }
   }
 
@@ -111,7 +121,8 @@ export async function isiDataTestnet({ publik, dompet, alamat, abi, akun, kabar 
   const gasPerAkun = {};
   kabar(rencana.length ? `${rencana.length} transaksi perlu dikirim.` : 'Data demo sudah lengkap, tidak ada transaksi baru.');
   for (const [n, t] of rencana.entries()) {
-    const panggilan = { address: alamat, abi, functionName: t.fungsi, args: t.args, account: t.akun };
+    const args = t.foto ? [...t.args.slice(0, -1), await unggahFoto({ ...t.foto, akun: alamatDari(t.akun) })] : t.args;
+    const panggilan = { address: alamat, abi, functionName: t.fungsi, args, account: t.akun };
     const gas = await publik.estimateContractGas(panggilan);
     const hash = await dompet.writeContract({ ...panggilan, gas: (gas * 12n) / 10n, chain: dompet.chain ?? null });
     const receipt = await publik.waitForTransactionReceipt({ hash });

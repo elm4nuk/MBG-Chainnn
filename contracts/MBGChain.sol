@@ -10,6 +10,8 @@ pragma solidity ^0.8.24;
  *  2. Setiap serah terima ditandatangani pihak PENERIMA: kurir saat mengambil, PIC sekolah saat menerima.
  *  3. Batas konsumsi (aturan BGN 4 jam, diisi saat deploy) sejak selesai masak dihitung dengan waktu blok, bukan jam perangkat pengguna.
  *     Penyajian setelah batas ditolak oleh kontrak.
+ *  4. Bukti foto lapangan disimpan di database (off-chain). Kontrak hanya mencatat SHA-256 fotonya (bytes32) di event,
+ *     sehingga siapa pun bisa membuktikan foto di database belum diganti. Wajib saat selesai masak dan saat menolak batch.
  *
  *  Alur status batch:
  *  Terdaftar -> SelesaiMasak -> DalamPerjalanan -> Diterima -> Disajikan | Ditolak
@@ -77,12 +79,12 @@ contract MBGChain {
     event PetugasDidaftarkan(address indexed akun, uint32 indexed organisasiId, string nama);
     event PetugasDinonaktifkan(address indexed akun);
     event BatchDidaftarkan(uint256 indexed id, uint32 indexed dapurId, uint32 indexed sekolahId, uint32 porsi);
-    event BatchSelesaiMasak(uint256 indexed id, address indexed petugas, uint64 batasKonsumsi);
+    event BatchSelesaiMasak(uint256 indexed id, address indexed petugas, uint64 batasKonsumsi, bytes32 hashFoto);
     event BatchDiambil(uint256 indexed id, address indexed kurir);
-    event BatchDiterima(uint256 indexed id, address indexed penerima, uint32 porsiDiterima);
+    event BatchDiterima(uint256 indexed id, address indexed penerima, uint32 porsiDiterima, bytes32 hashFoto);
     event BatchDisajikan(uint256 indexed id, address indexed pencatat, uint32 porsiDisajikan);
-    event BatchDitolak(uint256 indexed id, address indexed pencatat, AlasanTolak alasan, uint32 porsiDitolak, string catatan);
-    event InsidenDilaporkan(uint256 indexed id, address indexed pelapor, string keterangan);
+    event BatchDitolak(uint256 indexed id, address indexed pencatat, AlasanTolak alasan, uint32 porsiDitolak, string catatan, bytes32 hashFoto);
+    event InsidenDilaporkan(uint256 indexed id, address indexed pelapor, string keterangan, bytes32 hashFoto);
 
     // ------------------------------------------------------------------ Error (custom error lebih hemat gas daripada teks)
 
@@ -97,6 +99,7 @@ contract MBGChain {
     error BatasWaktuTerlewati(uint64 batasKonsumsi);
     error BelumKedaluwarsa(uint64 batasKonsumsi);
     error ParameterWaktuTidakValid(uint64 batasKonsumsi, uint64 ambangPeringatan);
+    error BuktiFotoWajib();                  // hash foto kosong pada tahap yang wajib berfoto
 
     modifier hanyaAdmin() {
         if (msg.sender != admin) revert BukanAdmin();
@@ -150,13 +153,14 @@ contract MBGChain {
         emit BatchDidaftarkan(id, dapurId, sekolahId, porsi);
     }
 
-    /// Hitungan 4 jam dimulai dari waktu blok transaksi ini.
-    function catatSelesaiMasak(uint256 id) external {
+    /// Hitungan 4 jam dimulai dari waktu blok transaksi ini. hashFoto = SHA-256 foto ompreng berlabel (wajib).
+    function catatSelesaiMasak(uint256 id, bytes32 hashFoto) external {
         Batch storage b = _batchMilikPemanggil(id, JenisOrganisasi.SPPG, StatusBatch.Terdaftar);
+        if (hashFoto == bytes32(0)) revert BuktiFotoWajib();
         b.status = StatusBatch.SelesaiMasak;
         b.petugasDapur = msg.sender;
         b.waktuMasak = uint64(block.timestamp);
-        emit BatchSelesaiMasak(id, msg.sender, b.waktuMasak + BATAS_KONSUMSI);
+        emit BatchSelesaiMasak(id, msg.sender, b.waktuMasak + BATAS_KONSUMSI, hashFoto);
     }
 
     // ================================================================== Kurir (UC-03)
@@ -175,15 +179,15 @@ contract MBGChain {
     // ================================================================== PIC sekolah (UC-04, UC-06, UC-07)
 
     /// Serah terima kurir -> sekolah, ditandatangani PIC. Batch yang terlambat tetap bisa
-    /// diterima supaya keterlambatannya tercatat sebagai bukti, lalu ditolak.
-    function terimaBatch(uint256 id, uint32 porsiDiterima) external {
+    /// diterima supaya keterlambatannya tercatat sebagai bukti, lalu ditolak. hashFoto opsional (bytes32(0) = tanpa foto).
+    function terimaBatch(uint256 id, uint32 porsiDiterima, bytes32 hashFoto) external {
         Batch storage b = _batchMilikPemanggil(id, JenisOrganisasi.Sekolah, StatusBatch.DalamPerjalanan);
         if (porsiDiterima == 0 || porsiDiterima > b.porsi) revert PorsiTidakValid();
         b.status = StatusBatch.Diterima;
         b.penerima = msg.sender;
         b.waktuDiterima = uint64(block.timestamp);
         b.porsiDiterima = porsiDiterima;
-        emit BatchDiterima(id, msg.sender, porsiDiterima);
+        emit BatchDiterima(id, msg.sender, porsiDiterima, hashFoto);
     }
 
     function catatPenyajian(uint256 id, uint32 porsiDisajikan) external {
@@ -196,20 +200,23 @@ contract MBGChain {
     }
 
     /// Alasan "lewat batas waktu" hanya sah bila batch memang sudah kedaluwarsa menurut waktu blok.
-    function tolakBatch(uint256 id, AlasanTolak alasan, uint32 porsiDitolak, string calldata catatan) external {
+    /// hashFoto = SHA-256 foto kondisi makanan yang ditolak (wajib).
+    function tolakBatch(uint256 id, AlasanTolak alasan, uint32 porsiDitolak, string calldata catatan, bytes32 hashFoto) external {
         Batch storage b = _batchMilikPemanggil(id, JenisOrganisasi.Sekolah, StatusBatch.Diterima);
         if (alasan == AlasanTolak.TidakAda) revert AlasanTidakValid();
+        if (hashFoto == bytes32(0)) revert BuktiFotoWajib();
         if (porsiDitolak == 0 || porsiDitolak > b.porsiDiterima) revert PorsiTidakValid();
         uint64 batas = b.waktuMasak + BATAS_KONSUMSI;
         if (alasan == AlasanTolak.LewatBatasWaktu && block.timestamp <= batas) revert BelumKedaluwarsa(batas);
         b.alasanTolak = alasan;
         _selesaikan(b, StatusBatch.Ditolak, porsiDitolak);
-        emit BatchDitolak(id, msg.sender, alasan, porsiDitolak, catatan);
+        emit BatchDitolak(id, msg.sender, alasan, porsiDitolak, catatan, hashFoto);
     }
 
     // ================================================================== PIC sekolah / petugas Puskesmas (UC-08)
 
-    function laporkanInsiden(uint256 id, string calldata keterangan) external {
+    /// hashFoto opsional (bytes32(0) = laporan tanpa foto).
+    function laporkanInsiden(uint256 id, string calldata keterangan, bytes32 hashFoto) external {
         Petugas storage p = petugas[msg.sender];
         JenisOrganisasi jenis = organisasi[p.organisasiId].jenis;
         if (!p.aktif || (jenis != JenisOrganisasi.Sekolah && jenis != JenisOrganisasi.Puskesmas)) revert BukanPetugas();
@@ -217,7 +224,7 @@ contract MBGChain {
         if (jenis == JenisOrganisasi.Sekolah && p.organisasiId != b.sekolahId) revert BatchOrganisasiLain();
         if (b.status < StatusBatch.Diterima) revert StatusTidakSesuai(b.status);
         b.jumlahInsiden += 1;
-        emit InsidenDilaporkan(id, msg.sender, keterangan);
+        emit InsidenDilaporkan(id, msg.sender, keterangan, hashFoto);
     }
 
     // ================================================================== Baca data: gratis & terbuka (UC-05, UC-09, UC-10, UC-12)

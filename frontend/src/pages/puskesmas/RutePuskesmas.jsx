@@ -8,6 +8,7 @@ import { useMuat, useSesi } from '../../lib/sesi.jsx';
 import { jam } from '../../lib/format.js';
 import { AppBar, BilahAksi, Halaman, Hero, Ikon, InfoBatch, ItemBatch, KepalaBeranda, Kosong, Pesan, Riwayat, Skeleton, Statistik, TabBar, TataDetail, useKelayakan } from '../../components/ui.jsx';
 import { BuktiBatch } from '../../components/Bukti.jsx';
+import { FotoLapangan } from '../../components/FotoBukti.jsx';
 import { PemindaiQR, periksaKodeBatch } from '../../components/Qr.jsx';
 
 function Beranda() {
@@ -90,6 +91,7 @@ function Detail() {
           </>}
           samping={<>
             <Riwayat b={b} k={nilaiK(b)} />
+            <FotoLapangan b={b} />
             <BuktiBatch kode={b.kode} />
           </>} />
       </div>

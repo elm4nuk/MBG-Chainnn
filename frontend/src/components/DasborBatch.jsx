@@ -7,6 +7,7 @@ import { useMuat, useSesi } from '../lib/sesi.jsx';
 import { angkaID, durasi, jam, tanggal, teksAmbang, teksBatas } from '../lib/format.js';
 import { ChipBatch, Hero, Ikon, InfoBatch, Kosong, Overlay, Pesan, Riwayat, Skeleton, Statistik, useKelayakan } from './ui.jsx';
 import { BuktiBlockchain, useJejak } from './Bukti.jsx';
+import { FotoLapangan } from './FotoBukti.jsx';
 
 const FILTER = [
   { kode: 'risiko', teks: 'Berisiko' },
@@ -62,6 +63,7 @@ function PanelDetail({ b, onTutup }) {
         {b.jumlahInsiden > 0 && <Pesan jenis="warn" ikon="flag">{b.jumlahInsiden} laporan insiden tercatat untuk batch ini.</Pesan>}
         <InfoBatch b={b} />
         <Riwayat b={b} />
+        <FotoLapangan b={b} perbesar={false} />
         {loading && !jejak && <Skeleton n={1} teks="Membaca bukti transaksi dari blockchain…" />}
         {error && <Pesan>{error.message} <button type="button" className="inline-action" onClick={() => reload()}>Coba lagi</button></Pesan>}
         {jejak && <BuktiBlockchain jejak={jejak} />}

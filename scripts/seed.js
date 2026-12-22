@@ -2,8 +2,12 @@
 // Skenario meniru prototype UI (Session 10): pada "sekarang", batch B-0001 sudah lewat batas 25 menit,
 // B-0002 tersisa 45 menit, dan B-0003 tersisa 1 jam 35 menit.
 // Hanya untuk jaringan lokal (Hardhat) karena memakai evm_increaseTime untuk memajukan jam.
+import fs from 'node:fs';
+import path from 'node:path';
 import { createPublicClient, http } from 'viem';
-import { bacaJson, tulisJson } from './util.js';
+import { ROOT, bacaJson, tulisJson } from './util.js';
+import { buatLayananBukti } from '../server/bukti.js';
+import { folderBukti, kosongkanBuktiLokal, penyimpananDisk } from '../server/bukti-disk.js';
 import { MBGChainClient } from '../client/mbgchain.js';
 import { ORGANISASI, isiDataDemo } from '../client/skenario-demo.js';
 
@@ -19,7 +23,15 @@ if (Number(await publik.readContract({ address: dep.address, abi: dep.abi, funct
 }
 
 // Skenario yang sama dipakai mode demo browser (GitHub Pages), jadi data demo lokal dan online selalu sama.
-const { akunDemo, idBatch } = await isiDataDemo(dep.rpcUrl, dep.address, dep.abi);
+// Foto bukti contoh disimpan di disk (deployments/bukti/, atau BUKTI_FOLDER), sama dengan yang dibaca Vite di /api/bukti.
+// Chain lokal selalu mulai dari nol, jadi foto lama dikosongkan dulu.
+kosongkanBuktiLokal();
+const layananBukti = buatLayananBukti({ penyimpanan: penyimpananDisk(), kontrak: dep.address, chainId: dep.chainId || 1337 });
+const unggahFoto = async ({ batch, tahap, akun }) => {
+  const bytes = fs.readFileSync(path.join(ROOT, 'frontend/public/contoh-foto', `${tahap}.jpg`));
+  return (await layananBukti.unggah({ bytes, batch, tahap, akun })).hash;
+};
+const { akunDemo, idBatch } = await isiDataDemo(dep.rpcUrl, dep.address, dep.abi, { unggahFoto });
 
 // Simpan akun demo untuk layar Masuk di front-end.
 tulisJson('deployments/akun-demo.json', akunDemo);
@@ -42,4 +54,5 @@ for (const id of idBatch) {
 }
 console.log(`✔ Data demo terisi: ${ORGANISASI.length} organisasi, ${akunDemo.petugas.length} petugas, ${ringkas.length} batch`);
 console.log(`  jam chain sekarang ${jam(sekarang)} · akun login demo di deployments/akun-demo.json`);
+console.log(`  foto bukti contoh di ${path.relative(ROOT, folderBukti()) || folderBukti()}`);
 console.table(ringkas);

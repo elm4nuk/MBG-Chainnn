@@ -42,6 +42,7 @@ const PATH = {
   refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>',
   panah: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   sekolah: '<path d="M3 10l9-5 9 5-9 5z"/><path d="M7 12.2V17c0 1 2.2 2.5 5 2.5s5-1.5 5-2.5v-4.8"/>',
+  kamera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
 };
 
 export function Ikon({ n, ...p }) {

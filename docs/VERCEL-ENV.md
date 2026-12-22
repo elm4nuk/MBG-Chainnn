@@ -55,6 +55,9 @@ Vercel → **Settings** → **Environment Variables**. Centang **Production** da
 | `AKUN_DEMO_KEYS` | 🔒 rahasia, server | **wajib** | Nilai baris `AKUN_DEMO_KEYS` di `.env`, yaitu teks setelah tanda `=` (JSON berisi 7 kunci petugas) |
 | `SEPOLIA_RPC_URL` | 🔒 rahasia, server | opsional | URL RPC Alchemy/Infura kalau punya, mis. `https://eth-sepolia.g.alchemy.com/v2/KEY` (awalan `eth-sepolia`, bukan `linea-sepolia`). Kosong = RPC publik `ethereum-sepolia-rpc.publicnode.com`. Alchemy gratis membatasi `eth_getLogs` 10 blok; relayer otomatis membaca event dari RPC berikutnya |
 | `SEPOLIA_RPC_CADANGAN` | server | opsional | RPC cadangan kalau yang utama gagal (bawaan: publicnode). Terakhir selalu dicoba `rpc.sepolia.ethpandaops.io` lalu `sepolia.drpc.org`, yang masih menyimpan log lama |
+| `SUPABASE_URL` | server | **wajib untuk foto bukti** | Project URL Supabase, mis. `https://abcdefgh.supabase.co` (Settings → API). Lihat Langkah 2b |
+| `SUPABASE_SECRET_KEY` | 🔒 rahasia, server | **wajib untuk foto bukti** | Secret key Supabase (`sb_secret_…`, atau `service_role` lama `eyJ…`). JANGAN pakai publishable/anon key, dan jangan pernah taruh di frontend |
+| `SUPABASE_BUCKET` | server | opsional | Nama bucket foto (bawaan `bukti-foto`) |
 | `MBG_KONTRAK` | server | opsional | Alamat kontrak. Kosong = dari `frontend/public/kontrak-sepolia.json` |
 | `DEMO_KODE` | server | **jangan diisi dulu** | Kode akses kelas. Halaman aplikasi belum punya kolom untuk mengisinya, jadi kalau di-set, aplikasi tidak bisa memanggil relayer |
 | `RATE_TX_PER_MENIT` | server | opsional | Batas transaksi per IP per menit (bawaan 40). Satu kelas di Wi-Fi kampus biasanya berbagi 1 IP |
@@ -75,6 +78,34 @@ pbpaste | node -e 'JSON.parse(require("fs").readFileSync(0,"utf8")); console.log
 ```
 
 Baris kedua menyalin nilainya ke clipboard tanpa mencetaknya, sekaligus membuang tanda kutip `'…'` pembungkus dari `.env` (Vercel menyimpan nilai apa adanya, jadi kutip itu membuat relayer menolak dengan pesan "AKUN_DEMO_KEYS bukan JSON yang valid"). Baris ketiga memastikan isinya JSON yang benar tanpa menampilkannya. Tempel (⌘V) ke kolom *Value* di Vercel, lalu salin sesuatu yang lain supaya clipboard bersih. Jangan screenshot halaman ini setelah nilainya terisi.
+
+## Langkah 2b · Supabase untuk foto bukti lapangan
+
+Foto bukti (ompreng selesai masak, foto penolakan, foto penerimaan/insiden) disimpan di **database Supabase**, bukan di
+blockchain. Kontrak hanya mencatat **SHA-256 foto** (hash), jadi foto yang diganti diam-diam di database langsung terdeteksi
+"tidak cocok" di aplikasi.
+
+```mermaid
+sequenceDiagram
+  participant HP as HP petugas
+  participant API as Vercel /api/bukti
+  participant DB as Supabase (Postgres + Storage)
+  participant R as Relayer /rpc
+  participant C as Kontrak MBGChain (Sepolia)
+  HP->>HP: kompres foto (±300 KB), buang EXIF/GPS
+  HP->>API: unggah foto
+  API->>API: hitung SHA-256 sendiri
+  API->>DB: simpan berkas + baris bukti_foto
+  API-->>HP: hash 0x…
+  HP->>R: catatSelesaiMasak(id, hash)
+  R->>C: transaksi (event berisi hash)
+  Note over HP,C: Saat dilihat: foto diunduh dari DB, di-hash ulang di browser,<br/>dibandingkan dengan hash di event kontrak
+```
+
+1. Buat akun di [supabase.com](https://supabase.com) → **New project**. Region: **Southeast Asia (Singapore)** (dekat dengan Vercel `sin1`). Simpan password database di password manager (tidak dipakai aplikasi).
+2. **SQL Editor → New query**, tempel isi [`docs/supabase-bukti.sql`](supabase-bukti.sql), klik **Run**. Ini membuat tabel `bukti_foto` (RLS aktif, tanpa akses publik) dan bucket privat `bukti-foto`.
+3. **Project Settings → API Keys**: salin **Project URL** dan **Secret key** (`sb_secret_…`; kalau project lama, `service_role`).
+4. Isi `SUPABASE_URL` dan `SUPABASE_SECRET_KEY` di Vercel (Production) **dan** di `.env` lokal (dipakai `npm run testnet:seed` untuk mengunggah foto contoh).
 
 ## Langkah 3 · Deploy
 

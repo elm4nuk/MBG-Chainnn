@@ -12,7 +12,7 @@ const TEKS = {
 };
 const IKON = { terima: ikonTinjauTerima, sajikan: ikonTinjauSajikan, tolak: ikonTinjauTolak };
 
-export default function Tinjau({ alur, b, k, n, alasan, catatan, pencatat, tx, onKonfirmasi, onCoba, onUbah }) {
+export default function Tinjau({ alur, b, k, n, alasan, catatan, pencatat, tx, foto, onKonfirmasi, onCoba, onUbah }) {
   const { kontrak } = useSesi();
   const t = TEKS[alur];
   const sibuk = tx?.tahap === 'memeriksa' || tx?.tahap === 'menunggu';
@@ -20,7 +20,8 @@ export default function Tinjau({ alur, b, k, n, alasan, catatan, pencatat, tx, o
   const lewat = k.kode === 3;
   const kurang = alur === 'terima' ? b.porsi - n : 0;
   const waktu = lewat ? `${jam(k.batas)} · lewat ${durasi(k.lewat)}` : `${jam(k.batas)} · sisa ${durasi(k.sisa)}`;
-  const status = tx?.tahap === 'memeriksa' ? 'Memeriksa aturan smart contract…'
+  const status = tx?.tahap === 'memeriksa' && tx.mengunggah ? 'Mengunggah foto bukti ke database…'
+    : tx?.tahap === 'memeriksa' ? 'Memeriksa aturan smart contract…'
     : tx?.tahap === 'menunggu' ? `Transaksi ${pendek(tx.txHash, 6, 4)} dikirim. Menunggu konfirmasi blok${diTestnet(kontrak) ? ' Sepolia (±15–30 detik)' : ''}…` : '';
 
   return (
@@ -52,9 +53,11 @@ export default function Tinjau({ alur, b, k, n, alasan, catatan, pencatat, tx, o
             {alur === 'terima' && <div><dt>Sekolah</dt><dd>{b.sekolah}</dd></div>}
             {alur !== 'terima' && <div><dt>Batas konsumsi</dt><dd className={lewat ? 't-bad' : k.kode === 2 ? 't-warn' : undefined}>{waktu}</dd></div>}
             {alur === 'tolak' && catatan && <div><dt>Catatan</dt><dd>{catatan}</dd></div>}
+            {alur !== 'sajikan' && <div><dt>Foto bukti</dt><dd>{foto ? 'Dilampirkan · hash dicatat di blockchain' : 'Tanpa foto'}</dd></div>}
             <div><dt>Dicatat oleh</dt><dd>{pencatat}</dd></div>
             <div><dt>Waktu</dt><dd>Waktu blok saat konfirmasi</dd></div>
           </dl>
+          {foto && <img className="tinjau-foto" src={foto.url} alt={`Foto bukti ${t.kata}`} />}
         </section>
         <Pesan jenis="info" gambar={ikonPerisai}>
           {alur === 'terima' && 'Setelah dikonfirmasi, catatan masuk ke blockchain dan tidak bisa diubah. Pastikan jumlahnya sudah benar.'}

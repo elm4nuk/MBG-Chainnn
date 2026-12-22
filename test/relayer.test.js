@@ -85,7 +85,7 @@ describe('Relayer demo testnet', function () {
 
   it('menolak transaksi yang melanggar aturan relayer', async function () {
     const dari = akunDemo('SPPG-CB-007');
-    const data = dataBatch('catatSelesaiMasak', [6n]);
+    const data = dataBatch('catatSelesaiMasak', [6n, `0x${'ab'.repeat(32)}`]);
     const kasus = [
       [{ from: dari, to: adminNode, data }, /hanya boleh ke kontrak/],
       [{ from: dari, to: alamat, data, value: '0x1' }, /tidak boleh mengirim ETH/],
@@ -107,7 +107,7 @@ describe('Relayer demo testnet', function () {
   it('transaksi valid ditandatangani server atas nama akun demo, lewat klien aplikasi', async function () {
     const klien = klienLewat();
     await klien.masuk(akunDemo('SPPG-CB-007'));
-    const bukti = await klien.catatSelesaiMasak(6); // B-0006 berstatus Terdaftar setelah seed
+    const bukti = await klien.catatSelesaiMasak(6, `0x${'ab'.repeat(32)}`); // B-0006 berstatus Terdaftar setelah seed
     assert.equal(getAddress(bukti.dari), akunDemo('SPPG-CB-007'));
     const tx = await publik.getTransaction({ hash: bukti.txHash });
     assert.equal(getAddress(tx.from), akunDemo('SPPG-CB-007'));
@@ -157,7 +157,7 @@ describe('Relayer demo testnet', function () {
     const r = buat({ hulu: [tertinggal] });
     await provider.request({ method: 'evm_setAutomine', params: [false] });
     try {
-      const data = dataBatch('laporkanInsiden', [1n, 'uji']);
+      const data = dataBatch('laporkanInsiden', [1n, 'uji', `0x${'ab'.repeat(32)}`]);
       const [a, b] = await Promise.all([
         kirim({ from: dari, to: alamat, data, nonce: `0x${n.toString(16)}`, gas: '0x100000' }, r),
         kirim({ from: dari, to: alamat, data, nonce: `0x${n.toString(16)}`, gas: '0x100000' }, r),
@@ -197,7 +197,7 @@ describe('Relayer demo testnet', function () {
     await provider.request({ method: 'hardhat_setBalance', params: [akunDemo(id), '0x0'] });
     const klien = klienLewat();
     await klien.masuk(akunDemo(id));
-    await assert.rejects(klien.laporkanInsiden(1, 'Uji saldo'), (e) => {
+    await assert.rejects(klien.laporkanInsiden(1, 'Uji saldo', null), (e) => {
       assert.equal(e.kode, 'SaldoDemoHabis');
       assert.match(e.message, /Saldo akun demo PKM-CKG-002 habis/);
       return true;
@@ -280,13 +280,13 @@ describe('Relayer demo testnet', function () {
 
   it('menolak jalan kalau RPC hulu bukan jaringan yang diharapkan', async function () {
     const r = buat({ chainId: 11155111 });
-    const g = await kirim({ from: akunDemo('SPPG-CB-007'), to: alamat, data: dataBatch('catatSelesaiMasak', [7n]) }, r);
+    const g = await kirim({ from: akunDemo('SPPG-CB-007'), to: alamat, data: dataBatch('catatSelesaiMasak', [7n, `0x${'ab'.repeat(32)}`]) }, r);
     assert.match(g.error.message, /\[JaringanSalah\]/);
   });
 
   it('saldo minimum bisa diatur', async function () {
     const r = buat({ saldoMin: parseEther('1000') });
-    const g = await kirim({ from: akunDemo('SPPG-PG-003'), to: alamat, data: dataBatch('catatSelesaiMasak', [7n]) }, r);
+    const g = await kirim({ from: akunDemo('SPPG-PG-003'), to: alamat, data: dataBatch('catatSelesaiMasak', [7n, `0x${'ab'.repeat(32)}`]) }, r);
     assert.match(g.error.message, /\[SaldoDemoHabis\]/);
   });
 });

@@ -7,6 +7,8 @@ import { pendek, teksBatas } from '../../lib/format.js';
 import { alasanAwal, jenisGagal, periksaPorsi, periksaSajikan, periksaTolak, tindakanPic } from '../../lib/aturan.js';
 import { AppBar, BilahAksi, Halaman, Hero, Ikon, InfoBatch, Kosong, Pesan, Riwayat, Skeleton, TataDetail, useAsal, useKelayakan } from '../../components/ui.jsx';
 import { BuktiBatch } from '../../components/Bukti.jsx';
+import { FotoLapangan } from '../../components/FotoBukti.jsx';
+import { aksiBerfoto } from '../../lib/fotoBukti.js';
 import { SheetSajikan, SheetTerima, SheetTolak } from './FormAlur.jsx';
 import Tinjau from './Tinjau.jsx';
 import { HasilDitolak, HasilTercatat } from './Hasil.jsx';
@@ -15,7 +17,7 @@ const angka = (v) => parseInt(String(v), 10) || 0;
 
 export default function DetailSekolah() {
   const { kode } = useParams();
-  const { klien, profil, akunDemo, sekarang, detak } = useSesi();
+  const { klien, profil, akunDemo, sekarang, detak, bukti } = useSesi();
   const nav = useNavigate();
   const nilaiK = useKelayakan();
   const kembali = useAsal('/sekolah');
@@ -28,6 +30,7 @@ export default function DetailSekolah() {
   const [cek, setCek] = useState([false, false, false]);
   const [alasan, setAlasan] = useState(2);
   const [catatan, setCatatan] = useState('');
+  const [foto, setFoto] = useState(null); // foto bukti: opsional saat terima, wajib saat tolak
   const [galat, setGalat] = useState({});
   const [menyegarkan, setMenyegarkan] = useState(false); // setelah hasil: tunggu status terbaru sebelum tombol aksi tampil lagi
 
@@ -77,16 +80,19 @@ export default function DetailSekolah() {
   const n = angka(porsi);
 
   // ---------------------------------------------------------------- isian
-  function bukaTerima() { setAlur('terima'); setPorsi(String(b.porsi)); setGalat({}); setLapisan('terima'); }
+  function bukaTerima() { setAlur('terima'); setPorsi(String(b.porsi)); setFoto(null); setGalat({}); setLapisan('terima'); }
   function bukaSajikan() { setAlur('sajikan'); setPorsi(String(b.porsiDiterima)); setCek([false, false, false]); setGalat({}); setLapisan('sajikan'); }
-  function bukaTolak(a) { setAlur('tolak'); setAlasan(a ?? alasanAwal(lewat)); setPorsi(String(b.porsiDiterima)); setCatatan(''); setGalat({}); setLapisan('tolak'); }
+  function bukaTolak(a) { setAlur('tolak'); setAlasan(a ?? alasanAwal(lewat)); setPorsi(String(b.porsiDiterima)); setCatatan(''); setFoto(null); setGalat({}); setLapisan('tolak'); }
   const ubah = (setter) => (v) => { setter(v); setGalat({}); };
 
   function keTinjau() {
     let g = {};
     if (alur === 'terima') { const p = periksaPorsi('terima', porsi, b); if (p) g.porsi = p; }
     if (alur === 'sajikan') g = periksaSajikan({ cek, porsi }, b, lewat);
-    if (alur === 'tolak') g = periksaTolak({ alasan, porsi }, b, lewat);
+    if (alur === 'tolak') {
+      g = periksaTolak({ alasan, porsi }, b, lewat);
+      if (!foto) g.foto = 'Foto kondisi makanan wajib dilampirkan untuk penolakan.';
+    }
     setGalat(g);
     if (Object.keys(g).length) return;
     setLapisan(null);
@@ -95,9 +101,10 @@ export default function DetailSekolah() {
 
   // ---------------------------------------------------------------- transaksi
   function konfirmasi() {
-    if (alur === 'terima') jalankan((opsi) => klien.terimaBatch(b.id, n, opsi));
+    const meta = { batch: b.id, tahap: alur, akun: profil.akun };
+    if (alur === 'terima') jalankan(aksiBerfoto(bukti, foto, meta, (hash, opsi) => klien.terimaBatch(b.id, n, hash, opsi)));
     if (alur === 'sajikan') jalankan((opsi) => klien.catatPenyajian(b.id, n, opsi));
-    if (alur === 'tolak') jalankan((opsi) => klien.tolakBatch(b.id, alasan, n, catatan.trim(), opsi));
+    if (alur === 'tolak') jalankan(aksiBerfoto(bukti, foto, meta, (hash, opsi) => klien.tolakBatch(b.id, alasan, n, catatan.trim(), hash, opsi)));
   }
 
   async function keBatch() {
@@ -123,7 +130,7 @@ export default function DetailSekolah() {
   }
   if (tinjau) {
     return (
-      <Tinjau alur={alur} b={b} k={k} n={n} alasan={alasan} catatan={catatan.trim()} pencatat={pencatat} tx={tx}
+      <Tinjau alur={alur} b={b} k={k} n={n} alasan={alasan} catatan={catatan.trim()} pencatat={pencatat} tx={tx} foto={alur === 'sajikan' ? null : foto}
         onKonfirmasi={konfirmasi} onCoba={ulangi} onUbah={ubahIsian} />
     );
   }
@@ -174,13 +181,14 @@ export default function DetailSekolah() {
           </>}
           samping={<>
             <Riwayat b={b} k={k} pic />
+            <FotoLapangan b={b} />
             <BuktiBatch kode={b.kode} />
           </>} />
       </div>
       {bilah}
 
       {lapisan === 'terima' && (
-        <SheetTerima b={b} porsi={porsi} setPorsi={ubah(setPorsi)} galat={galat} onTinjau={keTinjau} onBatal={() => setLapisan(null)} />
+        <SheetTerima b={b} porsi={porsi} setPorsi={ubah(setPorsi)} foto={foto} setFoto={ubah(setFoto)} galat={galat} onTinjau={keTinjau} onBatal={() => setLapisan(null)} />
       )}
       {lapisan === 'sajikan' && (
         <SheetSajikan b={b} k={k} porsi={porsi} setPorsi={ubah(setPorsi)} cek={cek} setCek={ubah(setCek)} galat={galat}
@@ -188,7 +196,7 @@ export default function DetailSekolah() {
       )}
       {lapisan === 'tolak' && (
         <SheetTolak b={b} k={k} alasan={alasan} setAlasan={ubah(setAlasan)} porsi={porsi} setPorsi={ubah(setPorsi)}
-          catatan={catatan} setCatatan={setCatatan} galat={galat} onTinjau={keTinjau} onBatal={() => setLapisan(null)} />
+          catatan={catatan} setCatatan={setCatatan} foto={foto} setFoto={ubah(setFoto)} galat={galat} onTinjau={keTinjau} onBatal={() => setLapisan(null)} />
       )}
     </Halaman>
   );

@@ -5,17 +5,21 @@ import { useMuat, useSesi, useTx } from '../../lib/sesi.jsx';
 import { jam, lamaBatas, teksBatas } from '../../lib/format.js';
 import { AppBar, BilahAksi, Halaman, Hero, Ikon, InfoBatch, Kosong, Overlay, Pesan, Riwayat, Skeleton, TataDetail, useAsal, useKelayakan } from '../../components/ui.jsx';
 import { BuktiBatch } from '../../components/Bukti.jsx';
+import { FotoLapangan, PilihFoto } from '../../components/FotoBukti.jsx';
+import { aksiBerfoto } from '../../lib/fotoBukti.js';
 import { LabelQR } from '../../components/Qr.jsx';
 import TxLayar from '../../components/TxLayar.jsx';
 
 export default function DetailDapur() {
   const { kode } = useParams();
-  const { klien, profil, sekarang } = useSesi();
+  const { klien, profil, sekarang, bukti } = useSesi();
   const nilaiK = useKelayakan();
   const kembali = useAsal('/dapur');
   const { data: b, loading, error, reload } = useMuat(() => klien.batch(kode), [kode]);
   const { tx, jalankan, ulangi, tutup } = useTx();
   const [tanya, setTanya] = useState(false);
+  const [foto, setFoto] = useState(null);
+  const [galatFoto, setGalatFoto] = useState('');
 
   if (loading && !b) return <Halaman><AppBar judul={`Batch ${kode}`} kembali={kembali} /><div className="content"><Skeleton n={3} teks="Memuat data batch…" /></div></Halaman>;
   if (error || !b) return <Halaman><AppBar judul={`Batch ${kode}`} kembali={kembali} /><div className="content"><Kosong ikon="search" judul="Batch tidak ditemukan">{error?.message}</Kosong></div></Halaman>;
@@ -26,7 +30,7 @@ export default function DetailDapur() {
         <TxLayar tx={tx}
           teks={{ menunggu: 'Mencatat selesai masak…', tercatat: 'Selesai masak tercatat', ditolak: 'Pencatatan ditolak sistem',
             pesan: (x) => `Batch ${b.kode} selesai dimasak pukul ${jam(x.waktu)}. Batas konsumsi ${jam(x.waktu + lamaBatas())}.` }}
-          labelSelesai="Kembali ke batch" onSelesai={() => { tutup(); reload(); }}
+          labelSelesai="Kembali ke batch" onSelesai={() => { tutup(); setFoto(null); reload(); }}
           onKembali={() => { tutup(); reload(); }}
           onUlang={ulangi} />
       </Halaman>
@@ -51,6 +55,7 @@ export default function DetailDapur() {
           </>}
           samping={<>
             <Riwayat b={b} k={k} />
+            <FotoLapangan b={b} />
             <BuktiBatch kode={b.kode} />
           </>} />
       </div>
@@ -69,10 +74,16 @@ export default function DetailDapur() {
             <dt>Waktu</dt><dd>{jam(sekarang())}</dd>
             <dt>Batas konsumsi</dt><dd>{jam(sekarang() + lamaBatas())}</dd>
           </dl>
+          <PilihFoto label="Foto ompreng berlabel" wajib nilai={foto} onChange={(f) => { setFoto(f); setGalatFoto(''); }} galat={galatFoto}
+            petunjuk="Foto ompreng yang sudah tertutup dan berlabel jam batas konsumsi. Sidik jari foto ini dicatat di blockchain." />
           <p className="warn-line">Hitungan {teksBatas()} dimulai dari waktu blok saat dicatat. Catat hanya jika makanan benar-benar sudah matang.</p>
           <div className="row">
             <button type="button" className="btn secondary" onClick={() => setTanya(false)}>Batal</button>
-            <button type="button" className="btn primary" onClick={() => { setTanya(false); jalankan((opsi) => klien.catatSelesaiMasak(b.id, opsi)); }}>Catat sekarang</button>
+            <button type="button" className="btn primary" onClick={() => {
+              if (!foto) { setGalatFoto('Foto ompreng wajib dilampirkan sebelum mencatat selesai masak.'); return; }
+              setTanya(false);
+              jalankan(aksiBerfoto(bukti, foto, { batch: b.id, tahap: 'masak', akun: profil.akun }, (hash, opsi) => klien.catatSelesaiMasak(b.id, hash, opsi)));
+            }}>Catat sekarang</button>
           </div>
         </Overlay>
       )}

@@ -4,6 +4,7 @@
 //
 // Memakai klien yang sama dengan aplikasi (client/mbgchain.js) lewat /rpc, jadi yang diuji persis jalur browser.
 import { MBGChainClient } from '../client/mbgchain.js';
+import { hashFoto } from '../server/bukti.js';
 
 const url = (process.argv[2] || '').replace(/\/$/, '');
 if (!/^https?:\/\//.test(url)) {
@@ -62,6 +63,23 @@ if (kontrak) {
     return `batas konsumsi ${w.batasKonsumsi / 60} menit · ${(await klien.semuaBatch()).length} batch`;
   });
   await cek('Event dibaca per potongan (daftar petugas)', async () => `${(await klien.daftarPetugas()).length} petugas terdaftar`);
+}
+await cek('Foto bukti /api/bukti (database)', async () => {
+  const info = await ambil('/api/bukti');
+  if (kontrak && info.kontrak?.toLowerCase() !== kontrak.address.toLowerCase()) throw new Error(`layanan foto memakai kontrak ${info.kontrak}`);
+  return `penyimpanan ${info.penyimpanan}`;
+});
+if (klien) {
+  await cek('Foto seed cocok dengan hash di blockchain (B-0001)', async () => {
+    const hash = await klien.hashFotoBatch(1);
+    if (!hash.length) throw new Error('belum ada hash foto di event B-0001');
+    for (const h of hash) {
+      const r = await fetch(`${url}/api/bukti?berkas=${h.hashFoto}`);
+      if (!r.ok) throw new Error(`foto ${h.tahap} → HTTP ${r.status}`);
+      if (hashFoto(new Uint8Array(await r.arrayBuffer())) !== h.hashFoto) throw new Error(`foto ${h.tahap} TIDAK cocok dengan hash di chain`);
+    }
+    return `${hash.length} foto cocok (${hash.map((h) => h.tahap).join(', ')})`;
+  });
 }
 if (TULIS && klien && akun) {
   await cek('Transaksi uji: dapur mendaftarkan batch', async () => {

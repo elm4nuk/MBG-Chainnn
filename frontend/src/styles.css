@@ -721,3 +721,26 @@ input[type="date"]{min-width:0;-webkit-appearance:none;appearance:none}
 .pita-testnet b{font-weight:900}
 .tautan-etherscan{color:var(--primary);font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .tautan-etherscan .mono{color:inherit}
+
+/* ---------------------------------------------------------------- Foto bukti lapangan (off-chain, hash on-chain) */
+.label-foto{font-size:14px;font-weight:700;color:var(--ink-2)}
+.foto-ambil{display:flex;align-items:center;justify-content:center;gap:10px;min-height:96px;border:2px dashed var(--primary);border-radius:16px;background:var(--primary-bg);color:var(--primary);font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.foto-ambil svg{width:26px;height:26px}
+.foto-ambil.invalid{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.foto-ambil .putar{border-color:rgba(14,107,115,.25);border-top-color:var(--primary)}
+.foto-ambil:focus-visible,.foto-gambar:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.foto-pratinjau{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:center}
+.foto-pratinjau img{width:112px;height:84px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.foto-pratinjau-aksi{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.foto-pratinjau-aksi .help{flex-basis:100%}
+.foto-daftar{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.foto-kartu{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:start}
+.foto-gambar{display:block;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--ground);cursor:zoom-in;width:96px;height:72px}
+.foto-gambar img{width:100%;height:100%;object-fit:cover;display:block}
+.foto-gambar.kosong{display:grid;place-items:center;color:var(--muted);cursor:default}
+.foto-gambar.kosong svg{width:24px;height:24px}
+.foto-ket{display:grid;gap:6px;justify-items:start;min-width:0}
+.foto-ket b{font-size:14px}
+.foto-besar{width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#111}
+.pecah{overflow-wrap:anywhere;font-size:11.5px}
+.tinjau-foto{width:100%;max-height:220px;object-fit:cover;border-radius:14px;border:1px solid var(--line)}

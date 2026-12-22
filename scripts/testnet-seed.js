@@ -17,6 +17,8 @@ import { ROOT, akunTestnet, muatEnv, sambungTestnet, tulisJson } from './util.js
 import { MBGChainClient } from '../client/mbgchain.js';
 import { isiDataTestnet } from '../client/skenario-testnet.js';
 import { formatEther } from 'viem';
+import { buatLayananBukti, penyimpananSupabase } from '../server/bukti.js';
+import { penyimpananDisk } from '../server/bukti-disk.js';
 
 muatEnv();
 const COBA = process.argv.includes('--coba');
@@ -41,7 +43,23 @@ if (Number(dep.chainId) !== t.chainId) gagal(`Deployment untuk chainId ${dep.cha
 if (!(await t.publik.getCode({ address: dep.address }))) gagal(`Tidak ada kontrak di ${dep.address} pada jaringan ini.`);
 
 const akun = await akunTestnet().catch((e) => gagal(`✗ ${e.message}`));
-const benihan = { publik: t.publik, dompet: t.dompet, alamat: dep.address, abi: dep.abi, akun };
+
+// Foto bukti contoh: di Sepolia wajib ke Supabase (database yang sama dengan Vercel), supaya semua penguji melihatnya.
+// Uji lokal memakai disk. Foto diunggah tepat sebelum transaksi yang mencatat hash-nya.
+if (sepolia && !COBA && (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY)) {
+  gagal('✗ SUPABASE_URL dan SUPABASE_SECRET_KEY belum ada di .env. Foto bukti seed disimpan di Supabase (lihat docs/VERCEL-ENV.md).');
+}
+const penyimpanan = process.env.SUPABASE_URL && process.env.SUPABASE_SECRET_KEY
+  ? penyimpananSupabase({ url: process.env.SUPABASE_URL, kunci: process.env.SUPABASE_SECRET_KEY, bucket: process.env.SUPABASE_BUCKET || undefined })
+  : penyimpananDisk();
+const layananBukti = buatLayananBukti({ penyimpanan, kontrak: dep.address, chainId: t.chainId });
+const unggahFoto = async ({ batch, tahap, akun: alamatAkun }) => {
+  const bytes = fs.readFileSync(path.join(ROOT, 'frontend/public/contoh-foto', `${tahap}.jpg`));
+  const { hash } = await layananBukti.unggah({ bytes, batch, tahap, akun: alamatAkun });
+  console.log(`      foto ${tahap} B-${String(batch).padStart(4, '0')} → ${penyimpanan.jenis} · ${hash.slice(0, 12)}…`);
+  return hash;
+};
+const benihan = { publik: t.publik, dompet: t.dompet, alamat: dep.address, abi: dep.abi, akun, unggahFoto };
 
 // 2. Susun rencana dulu (tanpa mengirim), lalu pastikan setiap akun pengirim punya saldo.
 console.log(`Kontrak ${dep.address} · chainId ${t.chainId} lewat ${t.host}${t.publikRpc ? ' (RPC publik)' : ''}`);

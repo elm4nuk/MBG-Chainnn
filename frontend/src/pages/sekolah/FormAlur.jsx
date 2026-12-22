@@ -4,6 +4,7 @@ import { ALASAN, durasi, jam, teksBatas } from '../../lib/format.js';
 import { alasanTersedia } from '../../lib/aturan.js';
 import { Galat, Overlay, Pesan, Stepper } from '../../components/ui.jsx';
 import { ikonInfoKuning } from '../../components/aset.js';
+import { PilihFoto } from '../../components/FotoBukti.jsx';
 
 const angka = (v) => parseInt(String(v), 10) || 0;
 
@@ -13,7 +14,7 @@ export const CEK_KONDISI = [
   'Tidak ada tanda basi atau kontaminasi',
 ];
 
-export function SheetTerima({ b, porsi, setPorsi, galat, onTinjau, onBatal }) {
+export function SheetTerima({ b, porsi, setPorsi, foto, setFoto, galat, onTinjau, onBatal }) {
   const n = angka(porsi);
   return (
     <Overlay onTutup={onBatal} label={`Terima batch ${b.kode}`}>
@@ -33,6 +34,8 @@ export function SheetTerima({ b, porsi, setPorsi, galat, onTinjau, onBatal }) {
       {n > 0 && n < b.porsi && (
         <Pesan jenis="warn" gambar={ikonInfoKuning}>Kurang {b.porsi - n} porsi dari yang dikirim. Selisih ini ikut tercatat dan bisa ditelusuri pengawas.</Pesan>
       )}
+      <PilihFoto id="foto-terima" label="Foto ompreng saat tiba" nilai={foto} onChange={setFoto} galat={galat.foto}
+        petunjuk="Disarankan, terutama kalau porsi kurang atau wadah rusak. Sidik jari foto dicatat di blockchain." />
       <button type="button" className="btn primary block" onClick={onTinjau}>Tinjau penerimaan</button>
       <button type="button" className="btn teks block" onClick={onBatal}>Batal</button>
     </Overlay>
@@ -81,7 +84,7 @@ const KET_ALASAN = (kode, lewat, batas) => ({
   3: 'Jelaskan di catatan',
 }[kode]);
 
-export function SheetTolak({ b, k, alasan, setAlasan, porsi, setPorsi, catatan, setCatatan, galat, onTinjau, onBatal }) {
+export function SheetTolak({ b, k, alasan, setAlasan, porsi, setPorsi, catatan, setCatatan, foto, setFoto, galat, onTinjau, onBatal }) {
   const lewat = k.kode === 3;
   return (
     <Overlay onTutup={onBatal} label={`Tolak batch ${b.kode}`}>
@@ -113,6 +116,8 @@ export function SheetTolak({ b, k, alasan, setAlasan, porsi, setPorsi, catatan, 
         <label htmlFor="catatan">Catatan <span className="opsional">opsional</span></label>
         <textarea id="catatan" placeholder="Contoh: wadah tiba terlambat dari jadwal" value={catatan} onChange={(e) => setCatatan(e.target.value)} maxLength={200} />
       </div>
+      <PilihFoto id="foto-tolak" label="Foto kondisi makanan" wajib nilai={foto} onChange={setFoto} galat={galat.foto}
+        petunjuk="Foto bagian yang basi, rusak, atau label jam yang terlewat. Sidik jari foto dicatat di blockchain." />
       <button type="button" className="btn danger-solid block" onClick={onTinjau}>Tinjau penolakan</button>
       <button type="button" className="btn teks block" onClick={onBatal}>Batal</button>
     </Overlay>

@@ -13,3 +13,4 @@ tools/shots/
 .cert/
 .DS_Store
 frontend/dist-pages/
+deployments/bukti/

@@ -4,17 +4,41 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run testnet:build",
   "outputDirectory": "frontend/dist",
-  "regions": ["sin1"],
+  "regions": [
+    "sin1"
+  ],
   "functions": {
-    "api/rpc.js": { "maxDuration": 60 }
+    "api/rpc.js": {
+      "maxDuration": 60
+    },
+    "api/bukti.js": {
+      "maxDuration": 30
+    }
   },
   "rewrites": [
-    { "source": "/rpc", "destination": "/api/rpc" }
+    {
+      "source": "/rpc",
+      "destination": "/api/rpc"
+    }
   ],
   "headers": [
     {
       "source": "/(kontrak-sepolia|akun-demo-sepolia).json",
-      "headers": [{ "key": "cache-control", "value": "no-store" }]
+      "headers": [
+        {
+          "key": "cache-control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/contoh-foto/(.*)",
+      "headers": [
+        {
+          "key": "cache-control",
+          "value": "public, max-age=86400"
+        }
+      ]
     }
   ]
 }

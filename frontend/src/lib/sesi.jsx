@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { MBGChainClient } from '@client';
 import { aturWaktu } from './format.js';
+import { buatKlienBukti } from './fotoBukti.js';
 import { siapkanChainBrowser } from '@mode-chain'; // null kecuali build GitHub Pages (mode demo browser)
 
 const Ctx = createContext(null);
@@ -44,10 +45,11 @@ export function SesiProvider({ children }) {
     setS({ status: 'memuat' });
     let kontrak;
     let akunDemo;
+    let layananBukti = null; // mode Pages: layanan foto bukti berjalan di browser (penyimpanan memori)
     let penyedia = `${window.location.origin}/rpc`;
     if (siapkanChainBrowser) {
       try {
-        ({ kontrak, akunDemo, provider: penyedia } = await siapkanChainBrowser((pesan) => setS({ status: 'memuat', pesan })));
+        ({ kontrak, akunDemo, provider: penyedia, layananBukti } = await siapkanChainBrowser((pesan) => setS({ status: 'memuat', pesan })));
       } catch (e) {
         setS({ status: 'putus', pesan: e.message });
         return;
@@ -69,7 +71,7 @@ export function SesiProvider({ children }) {
     if (tersimpan) {
       try { setProfil(await klien.masuk(tersimpan)); } catch { simpan.tulis(null); }
     }
-    setS({ status: 'siap', klien, kontrak, akunDemo });
+    setS({ status: 'siap', klien, kontrak, akunDemo, bukti: buatKlienBukti({ layanan: layananBukti }) });
   }, [segarkanJam]);
 
   useEffect(() => { mulai(); }, [mulai]);
@@ -149,6 +151,8 @@ export function useTx() {
       const bukti = await aksi({
         lanjutan: jejak || undefined,
         onStatus: (tahap, data) => {
+          if (tahap === 'mengunggah') setTx((t) => ({ ...t, mengunggah: true }));   // foto bukti ke database
+          if (tahap === 'memeriksa') setTx((t) => ({ ...t, mengunggah: false }));
           if (tahap === 'disiapkan') { jejak = data; setTx((t) => ({ ...t, jejak })); }
           if (tahap === 'menunggu') {
             jejak = { ...jejak, txHash: data.txHash };

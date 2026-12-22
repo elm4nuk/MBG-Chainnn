@@ -11,6 +11,7 @@
 // Pakai interpreter lain dengan PYTHON=/path/ke/python npm run test:e2e
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { ROOT } from './util.js';
@@ -26,6 +27,7 @@ const DICADANGKAN = ['deployments/lokal.json', 'deployments/akun-demo.json', 'fr
 const pengelola = buatPengelola();
 const cadangan = new Map();
 let selesaiDipanggil = false;
+let folderBukti = '';
 
 function cadangkan() {
   for (const rel of DICADANGKAN) {
@@ -48,6 +50,7 @@ async function selesai(kode) {
   selesaiDipanggil = true;
   await pengelola.hentikanSemua();
   pulihkan();
+  if (folderBukti) fs.rmSync(folderBukti, { recursive: true, force: true });
   process.exit(kode);
 }
 process.on('SIGINT', () => selesai(130));
@@ -68,7 +71,9 @@ async function main() {
   }
 
   cadangkan();
-  const env = { ...process.env, RPC_URL: RPC, PRIVATE_KEY: '', MBG_HTTPS: '', FORCE_COLOR: '0' };
+  // Foto bukti uji di folder sementara, supaya foto demo di deployments/bukti/ tidak tersentuh.
+  folderBukti = fs.mkdtempSync(path.join(os.tmpdir(), 'mbg-bukti-e2e-'));
+  const env = { ...process.env, RPC_URL: RPC, PRIVATE_KEY: '', MBG_HTTPS: '', FORCE_COLOR: '0', BUKTI_FOLDER: folderBukti };
   const node = (label, script) => pengelola.jalankan(label, process.execPath, [path.join(ROOT, 'scripts', script)], { cwd: ROOT, env });
 
   console.log(`▶ Chain pengujian di port ${PORT_CHAIN}`);

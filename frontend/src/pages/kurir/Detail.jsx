@@ -5,6 +5,7 @@ import { useMuat, useSesi, useTx } from '../../lib/sesi.jsx';
 import { jam, teksBatas } from '../../lib/format.js';
 import { AppBar, BilahAksi, Halaman, Hero, Ikon, InfoBatch, Kosong, Overlay, Pesan, Riwayat, Skeleton, TataDetail, useAsal, useKelayakan } from '../../components/ui.jsx';
 import { BuktiBatch } from '../../components/Bukti.jsx';
+import { FotoLapangan } from '../../components/FotoBukti.jsx';
 import TxLayar from '../../components/TxLayar.jsx';
 
 export default function DetailKurir() {
@@ -49,6 +50,7 @@ export default function DetailKurir() {
           </>}
           samping={<>
             <Riwayat b={b} k={k} />
+            <FotoLapangan b={b} />
             <BuktiBatch kode={b.kode} />
           </>} />
       </div>

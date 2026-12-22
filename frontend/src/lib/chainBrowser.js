@@ -7,6 +7,7 @@ import ganacheUrl from 'ganache/dist/web/ganache.min.js?url';
 import artefak from '@artefak';
 import { isiDataDemo } from '@skenario';
 import { argumenDeploy } from '@client';
+import { buatLayananBukti, penyimpananMemori } from '@bukti';
 
 let siap = null; // satu chain per tab, walau mulai() dipanggil lagi (Coba lagi / StrictMode)
 
@@ -45,13 +46,20 @@ async function siapkan(kabar) {
   const { contractAddress: address } = await publik.waitForTransactionReceipt({ hash });
 
   kabar('Mengisi data demo (organisasi, petugas, 6 batch)…');
-  const { akunDemo } = await isiDataDemo(provider, address, artefak.abi);
+  // Foto bukti di mode ini disimpan di memori tab (ikut hilang saat dimuat ulang, sama seperti chain-nya).
+  const layananBukti = buatLayananBukti({ penyimpanan: penyimpananMemori(), kontrak: address, chainId: 1337 });
+  const unggahFoto = async ({ batch, tahap, akun }) => {
+    const r = await fetch(`${import.meta.env.BASE_URL}contoh-foto/${tahap}.jpg`);
+    if (!r.ok) throw new Error(`Foto contoh ${tahap} gagal diunduh.`);
+    return (await layananBukti.unggah({ bytes: new Uint8Array(await r.arrayBuffer()), batch, tahap, akun })).hash;
+  };
+  const { akunDemo } = await isiDataDemo(provider, address, artefak.abi, { unggahFoto });
 
   // Seperti scripts/chain.js: blok kosong tiap 5 detik agar jam chain terus berjalan.
   setInterval(() => provider.request({ method: 'evm_mine', params: [] }).catch(() => {}), 5000);
 
   const kontrak = { jaringan: 'demo browser', chainId: 1337, address, blockNumber: 1, abi: artefak.abi };
-  return { provider, kontrak, akunDemo };
+  return { provider, kontrak, akunDemo, layananBukti };
 }
 
 export function siapkanChainBrowser(kabar = () => {}) {

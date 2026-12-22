@@ -3,6 +3,7 @@
 // Jalankan setelah: npm run chain → npm run deploy → npm run seed  (demo ini mengubah data seed).
 import { bacaJson } from './util.js';
 import { MBGChainClient, kodeBatch } from '../client/mbgchain.js';
+import { hashContoh } from '../client/skenario-demo.js';
 
 const dep = bacaJson('deployments/lokal.json');
 const akunDemo = bacaJson('deployments/akun-demo.json');
@@ -54,7 +55,8 @@ await klien.catatPenyajian(telat.id, telat.porsiDiterima, { onStatus: tampilStat
 
 // 6. Tolak batch tersebut dengan alasan lewat batas
 console.log(`6. Tolak ${telat.kode}: alasan "Lewat batas 4 jam", ${telat.porsiDiterima} porsi`);
-await klien.tolakBatch(telat.id, 1, telat.porsiDiterima, 'Tiba setelah batas konsumsi', { onStatus: tampilStatus });
+// Penolakan wajib berfoto; demo tanpa UI memakai hash pengganti (fotonya tidak ada di database).
+await klien.tolakBatch(telat.id, 1, telat.porsiDiterima, 'Tiba setelah batas konsumsi', hashContoh('tolak'), { onStatus: tampilStatus });
 
 // 7. Verifikasi publik tanpa akun (orang tua / pengawas)
 const publik = MBGChainClient.hubungkan(dep.rpcUrl, dep);

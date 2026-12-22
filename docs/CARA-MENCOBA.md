@@ -34,10 +34,10 @@ Kata sandi semua akun: **`mbgchain`**. Di halaman Masuk, cukup ketuk nama akunny
 Kerjakan berurutan, seperti quest. Pakai satu batch yang sama dari awal sampai akhir.
 
 1. **Quest 1 · Jadi dapur.** Masuk sebagai **Rina**, lalu pilih **Daftarkan batch baru**. Tujuan: *SDN Rawa Indah 03*. Isi menu bebas, lalu **Daftarkan**. Catat kode batchmu (mis. `B-0012`).
-2. **Quest 2 · Masak.** Masih sebagai Rina, buka batch tadi, lalu tekan **Catat selesai masak** → **Catat sekarang**. Mulai sekarang hitung mundur 20 menit berjalan.
+2. **Quest 2 · Masak.** Masih sebagai Rina, buka batch tadi, lalu tekan **Catat selesai masak**. Ketuk **Ambil foto** dan potret apa saja (mis. kotak makan atau piring; jangan memotret wajah orang), lalu **Catat sekarang**. Mulai sekarang hitung mundur 20 menit berjalan. Foto disimpan di database, yang dicatat di blockchain hanya sidik jarinya (hash).
 3. **Quest 3 · Jadi kurir.** Keluar (menu Profil), masuk sebagai **Budi**, lalu **Ambil batch** pada batch tadi.
 4. **Quest 4 · Jadi sekolah.** Keluar, masuk sebagai **Sinta**. Pilih **Pindai QR batch** → **Atau ketik kode batch** → ketik kode batchmu → **Terima batch**, lalu **Sajikan**.
-5. **Quest 5 · Jadi orang tua / pengawas.** Keluar. Di halaman Masuk, pilih **Verifikasi batch** dan ketik kode batchmu. Semua tahap tampil beserta waktunya.
+5. **Quest 5 · Jadi orang tua / pengawas.** Keluar. Di halaman Masuk, pilih **Verifikasi batch** dan ketik kode batchmu. Semua tahap tampil beserta waktunya, plus foto dari Quest 2 dengan lencana hijau **Cocok dengan blockchain**.
 6. **Quest 6 · Cek sendiri di blockchain.** Ketuk hash transaksi (teks `0x…`) untuk membuka **Sepolia Etherscan**. Di sana terlihat siapa yang mencatat, kapan, dan di blok berapa, tanpa perlu percaya ke aplikasi kami.
 
 **Bonus:** Biarkan batch berstatus *Diterima* lebih dari 20 menit, lalu coba **Sajikan**. Smart contract akan **menolak**, karena batas konsumsi sudah lewat.

@@ -5,10 +5,12 @@ import { useMuat, useSesi, useTx } from '../../lib/sesi.jsx';
 import { jam } from '../../lib/format.js';
 import { AppBar, Galat, Halaman, Kosong, Overlay, Pesan, Skeleton, TabBar } from '../../components/ui.jsx';
 import TxLayar from '../../components/TxLayar.jsx';
+import { PilihFoto } from '../../components/FotoBukti.jsx';
+import { aksiBerfoto } from '../../lib/fotoBukti.js';
 import { TABS_PUSKESMAS, TABS_SEKOLAH } from '../tabs.js';
 
 export default function Lapor({ puskesmas = false }) {
-  const { klien, profil, sekarang } = useSesi();
+  const { klien, profil, sekarang, bukti } = useSesi();
   const nav = useNavigate();
   const [cari] = useSearchParams();
   const { data, loading, error } = useMuat(
@@ -16,6 +18,7 @@ export default function Lapor({ puskesmas = false }) {
   const { tx, jalankan, ulangi, tutup } = useTx();
   const [kode, setKode] = useState(cari.get('kode') || '');
   const [ket, setKet] = useState('');
+  const [foto, setFoto] = useState(null);
   const [galat, setGalat] = useState({});
   const [tinjau, setTinjau] = useState(false);
   const tabs = puskesmas ? TABS_PUSKESMAS : TABS_SEKOLAH;
@@ -67,6 +70,8 @@ export default function Lapor({ puskesmas = false }) {
               <textarea id="ket" value={ket} onChange={(e) => setKet(e.target.value)} placeholder="Contoh: 3 siswa kelas 2 mual 30 menit setelah makan" maxLength={240} aria-invalid={!!galat.ket || undefined} />
               {galat.ket ? <Galat>{galat.ket}</Galat> : <p className="help">{ket.length}/240 karakter</p>}
             </div>
+            <PilihFoto id="foto-insiden" label="Foto bukti" nilai={foto} onChange={setFoto}
+              petunjuk="Misalnya sisa makanan, wadah, atau sampel yang diambil. Sidik jari foto dicatat di blockchain." />
             <button type="submit" className="btn primary block">Tinjau laporan</button>
           </form>
         ) : <Kosong ikon="flag" judul="Belum ada batch yang bisa dilaporkan">Insiden dapat dilaporkan setelah batch diterima sekolah.</Kosong>)}
@@ -81,11 +86,13 @@ export default function Lapor({ puskesmas = false }) {
             <dt>Keterangan</dt><dd>{ket.trim()}</dd>
             <dt>Waktu</dt><dd>{jam(sekarang())}</dd>
             <dt>Pelapor</dt><dd>{profil.nama}</dd>
+            <dt>Foto bukti</dt><dd>{foto ? 'Dilampirkan' : 'Tanpa foto'}</dd>
           </dl>
+          {foto && <img className="tinjau-foto" src={foto.url} alt="Foto bukti insiden" />}
           <p className="warn-line">Laporan tidak bisa dihapus setelah tercatat.</p>
           <div className="row">
             <button type="button" className="btn secondary" onClick={() => setTinjau(false)}>Ubah</button>
-            <button type="button" className="btn primary" onClick={() => { setTinjau(false); jalankan((opsi) => klien.laporkanInsiden(dipilih.id, ket.trim(), opsi)); }}>Kirim laporan</button>
+            <button type="button" className="btn primary" onClick={() => { setTinjau(false); jalankan(aksiBerfoto(bukti, foto, { batch: dipilih.id, tahap: 'insiden', akun: profil.akun }, (hash, opsi) => klien.laporkanInsiden(dipilih.id, ket.trim(), hash, opsi))); }}>Kirim laporan</button>
           </div>
         </Overlay>
       )}

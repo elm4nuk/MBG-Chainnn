@@ -5,6 +5,7 @@ import { useMuat, useSesi } from '../../lib/sesi.jsx';
 import { berandaUntuk, jam } from '../../lib/format.js';
 import { AppBar, Halaman, Hero, Ikon, InfoBatch, Kosong, Pesan, Riwayat, Skeleton, TataDetail, useKelayakan } from '../../components/ui.jsx';
 import { BuktiBlockchain, useJejak } from '../../components/Bukti.jsx';
+import { FotoLapangan } from '../../components/FotoBukti.jsx';
 import { PemindaiQR, periksaKodeBatch } from '../../components/Qr.jsx';
 
 function DetailPublik({ kode, kembali }) {
@@ -44,6 +45,7 @@ function DetailPublik({ kode, kembali }) {
         </>}
         samping={<>
           <Riwayat b={b} k={k} />
+          <FotoLapangan b={b} />
           {jejak ? <BuktiBlockchain jejak={jejak} />
             : galatJejak ? <Pesan>Bukti transaksi gagal dimuat: {galatJejak.message}</Pesan>
               : <Skeleton n={1} teks="Membaca bukti transaksi dari blockchain…" />}

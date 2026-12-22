@@ -14,6 +14,7 @@ Aplikasi React (frontend/) ──► client/mbgchain.js (viem) ──► node EV
 - **Jaringan berizin.** Hanya petugas yang didaftarkan admin BGN yang bisa mencatat. Membaca data terbuka untuk siapa pun (verifikasi publik oleh orang tua/pengawas).
 - **Penerima menandatangani serah terima.** Kurir mencatat saat mengambil batch, PIC sekolah mencatat saat menerima.
 - **Aturan 4 jam memakai waktu blok**, bukan jam perangkat pengguna. Penyajian setelah batas ditolak kontrak.
+- **Foto bukti lapangan di database, sidik jarinya di blockchain.** Dapur wajib memotret ompreng berlabel saat mencatat selesai masak, PIC sekolah wajib memotret saat menolak batch; foto saat menerima batch dan saat lapor insiden opsional. Foto dikompres di HP (EXIF/GPS terbuang), diunggah ke `/api/bukti` (Supabase di Vercel, folder `deployments/bukti/` di lokal, memori browser di GitHub Pages), lalu **SHA-256-nya** dicatat di event kontrak. Halaman detail dan verifikasi publik mengunduh foto, menghitung ulang hash-nya di browser, dan menampilkan lencana **Cocok dengan blockchain** atau **Tidak cocok: foto diubah** (`server/bukti.js`, `frontend/src/components/FotoBukti.jsx`).
 - **Tanpa pop-up dompet.** Akun petugas dikelola jaringan (di prototipe: akun node Hardhat lokal).
 - **"Coba lagi" tidak pernah mencatat dua kali.** Sebelum mengirim, klien menyimpan jejak kiriman (nonce akun + nomor blok) dan mengirim transaksi dengan nonce itu. Bila koneksi putus, "Coba lagi" memeriksa dulu apakah kiriman tadi sudah masuk blok: kalau sudah, bukti transaksi pertama yang ditampilkan; kalau belum, transaksi dikirim ulang dengan nonce yang sama. Berlaku untuk semua peran, termasuk pendaftaran batch, organisasi, dan laporan insiden yang tidak dijaga status di kontrak (`client/mbgchain.js`, `_kirim`).
 
@@ -23,6 +24,8 @@ Aplikasi React (frontend/) ──► client/mbgchain.js (viem) ──► node EV
 |---|---|
 | `contracts/MBGChain.sol` | Smart contract (Solidity ^0.8.24) |
 | `client/mbgchain.js` | Penghubung aplikasi ↔ kontrak (viem), dipakai React, script, dan test |
+| `server/relayer.js` · `server/bukti.js` | Relayer demo testnet (`/rpc`) dan layanan foto bukti (`/api/bukti`), dipakai Vercel Function dan Vite lokal |
+| `docs/supabase-bukti.sql` | Skema tabel + bucket Supabase untuk foto bukti (jalankan sekali di SQL Editor) |
 | `frontend/` | Aplikasi web React + Vite (workspace npm), layar PIC sekolah mengikuti Figma Hi-Fi MVP v2 |
 | `scripts/compile.js` · `deploy.js` | Kompilasi dengan solc-js dan deploy dengan viem |
 | `scripts/chain.js` · `seed.js` · `demo.js` | Blockchain lokal Hardhat (`hardhat.config.js`), data demo, demo alur kritis tanpa UI |
@@ -124,13 +127,13 @@ Data demo menyiapkan state Figma Hi-Fi MVP v2: setelah `npm run seed`, B-0001 su
 |---|---|---|
 | `daftarkanOrganisasi`, `daftarkanPetugas`, `nonaktifkanPetugas` | Admin BGN | Kelola peserta jaringan |
 | `daftarkanBatch` | Petugas dapur SPPG | UC-01 |
-| `catatSelesaiMasak` | Petugas dapur SPPG | UC-02 (hitungan 4 jam dimulai) |
+| `catatSelesaiMasak(id, hashFoto)` | Petugas dapur SPPG | UC-02 (hitungan 4 jam dimulai, foto ompreng wajib) |
 | `ambilBatch` | Kurir | UC-03 |
-| `terimaBatch` | PIC sekolah tujuan | UC-04 |
+| `terimaBatch(id, porsi, hashFoto)` | PIC sekolah tujuan | UC-04 (foto opsional: `0x0…0` = tanpa foto) |
 | `cekKelayakan` (baca) | Siapa pun | UC-05, UC-09, UC-11 |
 | `catatPenyajian` | PIC sekolah tujuan | UC-06 |
-| `tolakBatch` | PIC sekolah tujuan | UC-07 |
-| `laporkanInsiden` | PIC sekolah tujuan / Puskesmas | UC-08 |
+| `tolakBatch(…, catatan, hashFoto)` | PIC sekolah tujuan | UC-07 (foto kondisi makanan wajib) |
+| `laporkanInsiden(id, keterangan, hashFoto)` | PIC sekolah tujuan / Puskesmas | UC-08 (foto opsional) |
 | `lihatBatch`, `profilPetugas` (baca) | Siapa pun | UC-10, UC-12 |
 
 ## Riwayat dan rencana batch
@@ -140,8 +143,8 @@ Data demo menyiapkan state Figma Hi-Fi MVP v2: setelah `npm run seed`, B-0001 su
 
 ## Pengujian
 
-- `npm test`: 74 unit test untuk kontrak, klien viem, relayer, aturan alur PIC, saringan riwayat, dan rencana batch. Tes kontrak memakai Hardhat Network in-process (hardfork shanghai), termasuk aturan 4 jam dengan memajukan jam blockchain dan 9 tes "Coba lagi tidak mencatat dua kali" (jawaban node hilang, hash sudah diketahui, kiriman tidak sampai, nonce dipakai perangkat lain).
-- `npm run test:e2e` (opsional): menyalakan chain uji terpisah di port 8546, deploy + seed, build + preview, lalu menjalankan 40 langkah Playwright untuk semua peran. Runner memulihkan berkas deployment demo dan menghentikan hanya proses uji miliknya. Termasuk pemeriksaan navigasi Admin, panel bukti transaksi, fokus dialog, penerimaan terlambat, dashboard mobile tanpa overflow horizontal, dan pemulihan koneksi: putus sebelum transaksi terkirim, serta jawaban node hilang setelah transaksi masuk blok (PIC, laporan insiden, dan batch baru; jumlah transaksi akun dicek naik tepat satu). Setelah itu `tools/responsif_playwright.py` membuka 23 halaman semua peran di lebar 375, 768, 1024, dan 1440 px (92 pemeriksaan: tanpa scroll horizontal, satu navigasi terlihat, tanpa error console) dan menyimpan screenshot di `tools/shots/responsif/`. Port bisa diganti dengan `E2E_CHAIN_PORT` / `E2E_APP_PORT`, interpreter Python dengan `PYTHON=`. Prasyarat: `pip install playwright && playwright install chromium`.
+- `npm test`: 88 unit test untuk kontrak, klien viem, relayer, layanan foto bukti (memori, disk, adaptor Supabase), aturan alur PIC, saringan riwayat, dan rencana batch. Tes kontrak memakai Hardhat Network in-process (hardfork shanghai), termasuk aturan 4 jam dengan memajukan jam blockchain dan 9 tes "Coba lagi tidak mencatat dua kali" (jawaban node hilang, hash sudah diketahui, kiriman tidak sampai, nonce dipakai perangkat lain).
+- `npm run test:e2e` (opsional): menyalakan chain uji terpisah di port 8546, deploy + seed, build + preview, lalu menjalankan 46 langkah Playwright untuk semua peran, termasuk unggah foto bukti (foto wajib ditahan di form, foto tampil dengan lencana cocok) dan simulasi foto yang diganti diam-diam di penyimpanan (harus terdeteksi "Tidak cocok"). Runner memulihkan berkas deployment demo dan menghentikan hanya proses uji miliknya. Termasuk pemeriksaan navigasi Admin, panel bukti transaksi, fokus dialog, penerimaan terlambat, dashboard mobile tanpa overflow horizontal, dan pemulihan koneksi: putus sebelum transaksi terkirim, serta jawaban node hilang setelah transaksi masuk blok (PIC, laporan insiden, dan batch baru; jumlah transaksi akun dicek naik tepat satu). Setelah itu `tools/responsif_playwright.py` membuka 23 halaman semua peran di lebar 375, 768, 1024, dan 1440 px (92 pemeriksaan: tanpa scroll horizontal, satu navigasi terlihat, tanpa error console) dan menyimpan screenshot di `tools/shots/responsif/`. Port bisa diganti dengan `E2E_CHAIN_PORT` / `E2E_APP_PORT`, interpreter Python dengan `PYTHON=`. Prasyarat: `pip install playwright && playwright install chromium`.
 
 ## Demo testnet Sepolia
 

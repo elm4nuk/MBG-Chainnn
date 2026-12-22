@@ -6,7 +6,7 @@ import {
   BaseError, ContractFunctionRevertedError, createPublicClient, createWalletClient, custom, decodeErrorResult, encodeDeployData, getAddress, parseEventLogs,
 } from 'viem';
 import { kompilasi } from '../scripts/compile.js';
-import { MBGChainClient, KesalahanMBG, WAKTU_BAWAAN, argumenDeploy, terjemahkanError } from '../client/mbgchain.js';
+import { HASH_KOSONG, MBGChainClient, KesalahanMBG, WAKTU_BAWAAN, argumenDeploy, terjemahkanError } from '../client/mbgchain.js';
 
 const JENIS = { SPPG: 1, Mitra: 2, Sekolah: 3, Puskesmas: 4 };
 const STATUS = { Terdaftar: 0, SelesaiMasak: 1, DalamPerjalanan: 2, Diterima: 3, Disajikan: 4, Ditolak: 5 };
@@ -14,6 +14,9 @@ const KELAYAKAN = { BelumDimasak: 0, Aman: 1, MendekatiBatas: 2, Kedaluwarsa: 3 
 const ALASAN = { TidakAda: 0, LewatBatasWaktu: 1, KondisiTidakLayak: 2, Lainnya: 3 };
 const ORG = { dapur: 1, mitra: 2, sekolah: 3, sekolahLain: 4, puskesmas: 5, dapurLain: 6 };
 const MENU = 'Nasi, ayam teriyaki, tumis buncis, pisang';
+// SHA-256 foto bukti (fotonya sendiri disimpan di database, bukan di chain)
+const FOTO = `0x${'ab'.repeat(32)}`;
+const TANPA_FOTO = HASH_KOSONG;
 
 describe('MBGChain', function () {
   let provider, publik, dompet, artefak, alamat, A;
@@ -65,9 +68,9 @@ describe('MBGChain', function () {
   /** Batch yang sudah dimasak, diambil kurir, dan diterima sekolah. */
   async function batchDiSekolah(porsi = 120) {
     const id = await batchBaru(porsi);
-    await tx(A.dapur, 'catatSelesaiMasak', id);
+    await tx(A.dapur, 'catatSelesaiMasak', id, FOTO);
     await tx(A.kurir, 'ambilBatch', id);
-    await tx(A.pic, 'terimaBatch', id, porsi);
+    await tx(A.pic, 'terimaBatch', id, porsi, TANPA_FOTO);
     return id;
   }
 
@@ -131,11 +134,11 @@ describe('MBGChain', function () {
   describe('Alur batch dari dapur sampai disajikan', function () {
     it('mencatat setiap titik serah terima beserta pelaku dan waktunya', async function () {
       const id = await batchBaru(120);
-      await tx(A.dapur, 'catatSelesaiMasak', id);
+      await tx(A.dapur, 'catatSelesaiMasak', id, FOTO);
       await majukan(30);
       await tx(A.kurir, 'ambilBatch', id);
       await majukan(55);
-      await tx(A.pic, 'terimaBatch', id, 120);
+      await tx(A.pic, 'terimaBatch', id, 120, TANPA_FOTO);
       await majukan(20);
       const r = await tx(A.pic, 'catatPenyajian', id, 118);
 
@@ -153,9 +156,9 @@ describe('MBGChain', function () {
     it('urutan status tidak bisa dilompati', async function () {
       const id = await batchBaru();
       await ditolak(A.kurir, 'ambilBatch', [id], 'StatusTidakSesuai');             // belum dimasak
-      await tx(A.dapur, 'catatSelesaiMasak', id);
-      await ditolak(A.pic, 'terimaBatch', [id, 120], 'StatusTidakSesuai');        // belum diambil kurir
-      await ditolak(A.dapur, 'catatSelesaiMasak', [id], 'StatusTidakSesuai');     // tidak bisa dicatat dua kali
+      await tx(A.dapur, 'catatSelesaiMasak', id, FOTO);
+      await ditolak(A.pic, 'terimaBatch', [id, 120, TANPA_FOTO], 'StatusTidakSesuai');        // belum diambil kurir
+      await ditolak(A.dapur, 'catatSelesaiMasak', [id, FOTO], 'StatusTidakSesuai');     // tidak bisa dicatat dua kali
       await tx(A.kurir, 'ambilBatch', id);
       await ditolak(A.pic, 'catatPenyajian', [id, 100], 'StatusTidakSesuai');    // belum diterima
     });
@@ -163,30 +166,30 @@ describe('MBGChain', function () {
     it('hanya peran yang tepat yang bisa mencatat tiap tahap', async function () {
       const id = await batchBaru();
       await ditolak(A.kurir, 'daftarkanBatch', [ORG.sekolah, MENU, 100], 'BukanPetugas');
-      await ditolak(A.pic, 'catatSelesaiMasak', [id], 'BukanPetugas');
-      await tx(A.dapur, 'catatSelesaiMasak', id);
+      await ditolak(A.pic, 'catatSelesaiMasak', [id, FOTO], 'BukanPetugas');
+      await tx(A.dapur, 'catatSelesaiMasak', id, FOTO);
       await ditolak(A.pic, 'ambilBatch', [id], 'BukanPetugas');
       await ditolak(A.orangLuar, 'ambilBatch', [id], 'BukanPetugas');
       await tx(A.kurir, 'ambilBatch', id);
-      await ditolak(A.dapur, 'terimaBatch', [id, 120], 'BukanPetugas');
+      await ditolak(A.dapur, 'terimaBatch', [id, 120, TANPA_FOTO], 'BukanPetugas');
     });
 
     it('dapur atau sekolah lain tidak bisa mencatat batch yang bukan miliknya', async function () {
       const id = await batchBaru();
-      await ditolak(A.dapurLain, 'catatSelesaiMasak', [id], 'BatchOrganisasiLain');
-      await tx(A.dapur, 'catatSelesaiMasak', id);
+      await ditolak(A.dapurLain, 'catatSelesaiMasak', [id, FOTO], 'BatchOrganisasiLain');
+      await tx(A.dapur, 'catatSelesaiMasak', id, FOTO);
       await tx(A.kurir, 'ambilBatch', id);
-      await ditolak(A.picLain, 'terimaBatch', [id, 120], 'BatchOrganisasiLain');
+      await ditolak(A.picLain, 'terimaBatch', [id, 120, TANPA_FOTO], 'BatchOrganisasiLain');
     });
 
     it('jumlah porsi divalidasi di setiap tahap', async function () {
       await ditolak(A.dapur, 'daftarkanBatch', [ORG.sekolah, MENU, 0], 'PorsiTidakValid');
       await ditolak(A.dapur, 'daftarkanBatch', [ORG.puskesmas, MENU, 50], 'OrganisasiTidakValid'); // tujuan harus sekolah
       const id = await batchBaru(100);
-      await tx(A.dapur, 'catatSelesaiMasak', id);
+      await tx(A.dapur, 'catatSelesaiMasak', id, FOTO);
       await tx(A.kurir, 'ambilBatch', id);
-      await ditolak(A.pic, 'terimaBatch', [id, 101], 'PorsiTidakValid');
-      await tx(A.pic, 'terimaBatch', id, 96);
+      await ditolak(A.pic, 'terimaBatch', [id, 101, TANPA_FOTO], 'PorsiTidakValid');
+      await tx(A.pic, 'terimaBatch', id, 96, TANPA_FOTO);
       await ditolak(A.pic, 'catatPenyajian', [id, 97], 'PorsiTidakValid');
       await ditolak(A.pic, 'catatPenyajian', [id, 0], 'PorsiTidakValid');
     });
@@ -198,7 +201,7 @@ describe('MBGChain', function () {
       const id = await batchBaru();
       let k = await baca('cekKelayakan', id);
       assert.equal(Number(k.status), KELAYAKAN.BelumDimasak);
-      const r = await tx(A.dapur, 'catatSelesaiMasak', id);
+      const r = await tx(A.dapur, 'catatSelesaiMasak', id, FOTO);
       const batas = Number(r.events.BatchSelesaiMasak.batasKonsumsi);
 
       await majukan(170);                                    // 2 jam 50 menit
@@ -231,9 +234,9 @@ describe('MBGChain', function () {
 
     it('alasan "lewat batas" hanya sah setelah batch benar-benar kedaluwarsa', async function () {
       const id = await batchDiSekolah();
-      await ditolak(A.pic, 'tolakBatch', [id, ALASAN.LewatBatasWaktu, 120, ''], 'BelumKedaluwarsa');
+      await ditolak(A.pic, 'tolakBatch', [id, ALASAN.LewatBatasWaktu, 120, '', FOTO], 'BelumKedaluwarsa');
       await majukan(245);
-      const r = await tx(A.pic, 'tolakBatch', id, ALASAN.LewatBatasWaktu, 120, 'Tiba 10.20, lewat batas');
+      const r = await tx(A.pic, 'tolakBatch', id, ALASAN.LewatBatasWaktu, 120, 'Tiba 10.20, lewat batas', FOTO);
       const b = await baca('lihatBatch', id);
       assert.equal(Number(b.status), STATUS.Ditolak);
       assert.equal(Number(b.alasanTolak), ALASAN.LewatBatasWaktu);
@@ -242,8 +245,8 @@ describe('MBGChain', function () {
 
     it('penolakan karena kondisi bisa kapan saja, tetapi alasan wajib diisi', async function () {
       const id = await batchDiSekolah();
-      await ditolak(A.pic, 'tolakBatch', [id, ALASAN.TidakAda, 120, ''], 'AlasanTidakValid');
-      await tx(A.pic, 'tolakBatch', id, ALASAN.KondisiTidakLayak, 40, 'Sayur basi');
+      await ditolak(A.pic, 'tolakBatch', [id, ALASAN.TidakAda, 120, '', FOTO], 'AlasanTidakValid');
+      await tx(A.pic, 'tolakBatch', id, ALASAN.KondisiTidakLayak, 40, 'Sayur basi', FOTO);
       assert.equal(Number((await baca('lihatBatch', id)).porsiSelesai), 40);
     });
 
@@ -251,7 +254,7 @@ describe('MBGChain', function () {
       const id = await batchDiSekolah();
       await tx(A.pic, 'catatPenyajian', id, 120);
       await ditolak(A.pic, 'catatPenyajian', [id, 120], 'StatusTidakSesuai');
-      await ditolak(A.pic, 'tolakBatch', [id, ALASAN.Lainnya, 120, ''], 'StatusTidakSesuai');
+      await ditolak(A.pic, 'tolakBatch', [id, ALASAN.Lainnya, 120, '', FOTO], 'StatusTidakSesuai');
     });
   });
 
@@ -298,9 +301,9 @@ describe('MBGChain', function () {
       await tx(A.admin, 'daftarkanPetugas', A.kurir, 2, 'Budi');
       await tx(A.admin, 'daftarkanPetugas', A.pic, 3, 'Sinta');
       const id = await batchBaru(100, 3);
-      const masak = await tx(A.dapur, 'catatSelesaiMasak', id);
+      const masak = await tx(A.dapur, 'catatSelesaiMasak', id, FOTO);
       await tx(A.kurir, 'ambilBatch', id);
-      await tx(A.pic, 'terimaBatch', id, 100);
+      await tx(A.pic, 'terimaBatch', id, 100, TANPA_FOTO);
       const waktuMasak = Number((await baca('lihatBatch', id)).waktuMasak);
       assert.equal(Number(masak.events.BatchSelesaiMasak.batasKonsumsi), waktuMasak + 1200);
 
@@ -321,8 +324,43 @@ describe('MBGChain', function () {
         assert.match(e.message, /Batas 20 menit sudah lewat/);
         return true;
       });
-      const r = await tx(A.pic, 'tolakBatch', id, ALASAN.LewatBatasWaktu, 100, '');
+      const r = await tx(A.pic, 'tolakBatch', id, ALASAN.LewatBatasWaktu, 100, '', FOTO);
       assert.equal(Number(r.events.BatchDitolak.alasan), ALASAN.LewatBatasWaktu);
+    });
+  });
+
+  // ================================================================ 3c
+  describe('Bukti foto lapangan (hash di chain, foto di database)', function () {
+    it('selesai masak wajib berfoto: hash kosong ditolak (BuktiFotoWajib)', async function () {
+      const id = await batchBaru();
+      await ditolak(A.dapur, 'catatSelesaiMasak', [id, TANPA_FOTO], 'BuktiFotoWajib');
+      const r = await tx(A.dapur, 'catatSelesaiMasak', id, FOTO);
+      assert.equal(r.events.BatchSelesaiMasak.hashFoto, FOTO, 'hash foto tercatat di event');
+    });
+
+    it('penolakan wajib berfoto, penerimaan dan insiden boleh tanpa foto', async function () {
+      const id = await batchBaru();
+      await tx(A.dapur, 'catatSelesaiMasak', id, FOTO);
+      await tx(A.kurir, 'ambilBatch', id);
+      const terima = await tx(A.pic, 'terimaBatch', id, 120, TANPA_FOTO);
+      assert.equal(terima.events.BatchDiterima.hashFoto, TANPA_FOTO);
+      await ditolak(A.pic, 'tolakBatch', [id, ALASAN.KondisiTidakLayak, 120, '', TANPA_FOTO], 'BuktiFotoWajib');
+      const fotoTolak = `0x${'cd'.repeat(32)}`;
+      const tolak = await tx(A.pic, 'tolakBatch', id, ALASAN.KondisiTidakLayak, 120, '', fotoTolak);
+      assert.equal(tolak.events.BatchDitolak.hashFoto, fotoTolak);
+      const fotoInsiden = `0x${'ef'.repeat(32)}`;
+      const insiden = await tx(A.puskesmas, 'laporkanInsiden', id, 'Sampel diambil', fotoInsiden);
+      assert.equal(insiden.events.InsidenDilaporkan.hashFoto, fotoInsiden);
+    });
+
+    it('klien membaca hash foto per tahap dari event (foto tanpa lampiran dilewati)', async function () {
+      const klien = MBGChainClient.hubungkan(provider, { address: alamat, abi: artefak.abi });
+      const id = await batchDiSekolah();
+      const fotoTolak = `0x${'12'.repeat(32)}`;
+      await tx(A.pic, 'tolakBatch', id, ALASAN.KondisiTidakLayak, 120, '', fotoTolak);
+      const hash = await klien.hashFotoBatch(id);
+      assert.deepEqual(hash.map((h) => [h.tahap, h.hashFoto]), [['masak', FOTO], ['tolak', fotoTolak]]);
+      assert.ok(hash.every((h) => /^0x[0-9a-f]{64}$/.test(h.txHash)));
     });
   });
 
@@ -330,13 +368,13 @@ describe('MBGChain', function () {
   describe('Insiden dan keterbukaan data', function () {
     it('insiden hanya dari sekolah tujuan atau Puskesmas, setelah batch diterima', async function () {
       const belum = await batchBaru();
-      await ditolak(A.puskesmas, 'laporkanInsiden', [belum, 'Mual'], 'StatusTidakSesuai');
+      await ditolak(A.puskesmas, 'laporkanInsiden', [belum, 'Mual', TANPA_FOTO], 'StatusTidakSesuai');
       const id = await batchDiSekolah();
       await tx(A.pic, 'catatPenyajian', id, 120);
-      await ditolak(A.kurir, 'laporkanInsiden', [id, 'Mual'], 'BukanPetugas');
-      await ditolak(A.picLain, 'laporkanInsiden', [id, 'Mual'], 'BatchOrganisasiLain');
-      await tx(A.pic, 'laporkanInsiden', id, '3 siswa mual setelah makan');
-      await tx(A.puskesmas, 'laporkanInsiden', id, 'Pemeriksaan sampel makanan');
+      await ditolak(A.kurir, 'laporkanInsiden', [id, 'Mual', TANPA_FOTO], 'BukanPetugas');
+      await ditolak(A.picLain, 'laporkanInsiden', [id, 'Mual', TANPA_FOTO], 'BatchOrganisasiLain');
+      await tx(A.pic, 'laporkanInsiden', id, '3 siswa mual setelah makan', TANPA_FOTO);
+      await tx(A.puskesmas, 'laporkanInsiden', id, 'Pemeriksaan sampel makanan', TANPA_FOTO);
       assert.equal(Number((await baca('lihatBatch', id)).jumlahInsiden), 2);
     });
 
@@ -424,10 +462,10 @@ describe('MBGChain', function () {
       it('koneksi putus saat menunggu konfirmasi: hash yang sudah diketahui dipakai untuk membaca bukti', async function () {
         await klien.masuk(A.pic);
         const id = await batchBaru(120);
-        await tx(A.dapur, 'catatSelesaiMasak', id);
+        await tx(A.dapur, 'catatSelesaiMasak', id, FOTO);
         await tx(A.kurir, 'ambilBatch', id);
-        const { bukti, jejak } = await kirimDenganJejak((opsi) => klien.terimaBatch(id, 118, opsi));
-        const ulang = await klien.terimaBatch(id, 118, { lanjutan: { ...jejak, txHash: bukti.txHash } });
+        const { bukti, jejak } = await kirimDenganJejak((opsi) => klien.terimaBatch(id, 118, null, opsi));
+        const ulang = await klien.terimaBatch(id, 118, null, { lanjutan: { ...jejak, txHash: bukti.txHash } });
         assert.equal(ulang.dipulihkan, true);
         assert.equal(ulang.txHash, bukti.txHash);
         assert.equal(ulang.event.BatchDiterima.porsiDiterima, 118);
@@ -440,13 +478,13 @@ describe('MBGChain', function () {
         const id = await batchDiSekolah(120);
         const jejak = { nonce: await nonce(A.pic), blokAwal: Number(await publik.getBlockNumber()) };
         const tahap = [];
-        const bukti = await klien.laporkanInsiden(id, 'Dua siswa mual', { lanjutan: jejak, onStatus: (t) => tahap.push(t) });
+        const bukti = await klien.laporkanInsiden(id, 'Dua siswa mual', null, { lanjutan: jejak, onStatus: (t) => tahap.push(t) });
         assert.deepEqual(tahap, ['memeriksa', 'menunggu', 'tercatat'], 'jejak lama dipakai, tidak dibuat jejak baru');
         assert.equal(bukti.dipulihkan, undefined);
         assert.equal(await nonce(A.pic), jejak.nonce + 1);
         assert.equal((await klien.batch(id)).jumlahInsiden, 1);
         // mengulang sekali lagi dengan jejak yang sama tetap menghasilkan satu laporan
-        const ulang = await klien.laporkanInsiden(id, 'Dua siswa mual', { lanjutan: jejak });
+        const ulang = await klien.laporkanInsiden(id, 'Dua siswa mual', null, { lanjutan: jejak });
         assert.equal(ulang.txHash, bukti.txHash);
         assert.equal((await klien.batch(id)).jumlahInsiden, 1);
       });
@@ -510,10 +548,10 @@ describe('MBGChain', function () {
       it('mengirim ulang tanpa jejak ditolak kontrak untuk tahap yang dijaga status', async function () {
         await klien.masuk(A.pic);
         const id = await batchBaru(120);
-        await tx(A.dapur, 'catatSelesaiMasak', id);
+        await tx(A.dapur, 'catatSelesaiMasak', id, FOTO);
         await tx(A.kurir, 'ambilBatch', id);
-        await klien.terimaBatch(id, 118);
-        await assert.rejects(klien.terimaBatch(id, 118), (e) => e.jenis === 'ditolak' && e.kode === 'StatusTidakSesuai');
+        await klien.terimaBatch(id, 118, null);
+        await assert.rejects(klien.terimaBatch(id, 118, null), (e) => e.jenis === 'ditolak' && e.kode === 'StatusTidakSesuai');
         assert.equal((await klien.batch(id)).porsiDiterima, 118);
       });
 
@@ -533,7 +571,7 @@ describe('MBGChain', function () {
       const sesudah = await klien.batch(id);
       assert.equal(sesudah.statusTeks, 'Diterima');
       assert.equal((await klien.jejakAudit(id)).some((e) => e.event === 'BatchDisajikan'), false);
-      const bukti = await klien.tolakBatch(id, ALASAN.LewatBatasWaktu, 120, 'lewat saat konfirmasi');
+      const bukti = await klien.tolakBatch(id, ALASAN.LewatBatasWaktu, 120, 'lewat saat konfirmasi', FOTO);
       assert.equal(bukti.event.BatchDitolak.porsiDitolak, 120);
       assert.equal((await klien.batch(id)).statusTeks, 'Ditolak');
     });

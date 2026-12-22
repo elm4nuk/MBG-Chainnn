@@ -40,7 +40,14 @@ export const PESAN_ERROR = {
   ParameterWaktuTidakValid: 'Aturan waktu tidak valid: batas konsumsi dan ambang peringatan harus lebih dari 0, dan ambang harus lebih kecil dari batas.',
   BelumMasuk: 'Masuk terlebih dahulu.',
   KirimanTidakPasti: 'Pencatatan sebelumnya belum bisa dipastikan masuk atau tidak. Muat ulang data sebelum mencatat lagi.',
+  BuktiFotoWajib: 'Lampirkan foto bukti dulu. Tahap ini wajib berfoto.',
 };
+
+/** bytes32 kosong = tanpa foto. Foto disimpan di database; on-chain hanya SHA-256-nya (lihat server/bukti.js). */
+export const HASH_KOSONG = `0x${'0'.repeat(64)}`;
+const hashFotoArg = (h) => (h && /^0x[0-9a-fA-F]{64}$/.test(h) ? h.toLowerCase() : HASH_KOSONG);
+/** Event yang membawa hash foto → nama tahap foto (sama dengan kolom `tahap` di database bukti). */
+export const TAHAP_FOTO = { BatchSelesaiMasak: 'masak', BatchDiterima: 'terima', BatchDitolak: 'tolak', InsidenDilaporkan: 'insiden' };
 
 export const kodeBatch = (id) => `B-${String(id).padStart(4, '0')}`;
 export const idBatch = (kodeAtauId) => Number(String(kodeAtauId).replace(/[^0-9]/g, ''));
@@ -288,6 +295,17 @@ export class MBGChainClient {
     }));
   }
 
+  /**
+   * Hash foto bukti yang tercatat di blockchain untuk satu batch (dari event), urut waktu:
+   * [{ tahap: 'masak'|'terima'|'tolak'|'insiden', hashFoto, txHash, blok }]. Foto tanpa lampiran (hash kosong) dilewati.
+   */
+  async hashFotoBatch(kodeAtauId) {
+    const id = idBatch(kodeAtauId);
+    const semua = await this._event();
+    return semua.filter((e) => TAHAP_FOTO[e.eventName] && angka(e.args.id) === id && e.args.hashFoto && e.args.hashFoto !== HASH_KOSONG)
+      .map((e) => ({ tahap: TAHAP_FOTO[e.eventName], hashFoto: e.args.hashFoto.toLowerCase(), txHash: e.transactionHash, blok: angka(e.blockNumber) }));
+  }
+
   // ------------------------------------------------------------ Transaksi (butuh akun yang sudah masuk)
 
   /** jenis: 1 = SPPG, 2 = mitra distribusi, 3 = sekolah, 4 = Puskesmas (khusus admin BGN) */
@@ -296,13 +314,14 @@ export class MBGChainClient {
   nonaktifkanPetugas(akun, opsi) { return this._kirim('nonaktifkanPetugas', [getAddress(akun)], opsi); }
 
   daftarkanBatch(sekolahId, menu, porsi, opsi) { return this._kirim('daftarkanBatch', [sekolahId, menu, porsi], opsi); }
-  catatSelesaiMasak(id, opsi) { return this._kirim('catatSelesaiMasak', [BigInt(idBatch(id))], opsi); }
+  /** hashFoto: SHA-256 foto bukti (0x + 64 hex) yang sudah diunggah ke database. Wajib untuk selesai masak & tolak. */
+  catatSelesaiMasak(id, hashFoto, opsi) { return this._kirim('catatSelesaiMasak', [BigInt(idBatch(id)), hashFotoArg(hashFoto)], opsi); }
   ambilBatch(id, opsi) { return this._kirim('ambilBatch', [BigInt(idBatch(id))], opsi); }
-  terimaBatch(id, porsi, opsi) { return this._kirim('terimaBatch', [BigInt(idBatch(id)), porsi], opsi); }
+  terimaBatch(id, porsi, hashFoto, opsi) { return this._kirim('terimaBatch', [BigInt(idBatch(id)), porsi, hashFotoArg(hashFoto)], opsi); }
   catatPenyajian(id, porsi, opsi) { return this._kirim('catatPenyajian', [BigInt(idBatch(id)), porsi], opsi); }
   /** alasan: 1 = lewat batas 4 jam, 2 = kondisi tidak layak, 3 = lainnya */
-  tolakBatch(id, alasan, porsi, catatan = '', opsi) { return this._kirim('tolakBatch', [BigInt(idBatch(id)), alasan, porsi, catatan], opsi); }
-  laporkanInsiden(id, keterangan, opsi) { return this._kirim('laporkanInsiden', [BigInt(idBatch(id)), keterangan], opsi); }
+  tolakBatch(id, alasan, porsi, catatan = '', hashFoto, opsi) { return this._kirim('tolakBatch', [BigInt(idBatch(id)), alasan, porsi, catatan, hashFotoArg(hashFoto)], opsi); }
+  laporkanInsiden(id, keterangan, hashFoto, opsi) { return this._kirim('laporkanInsiden', [BigInt(idBatch(id)), keterangan, hashFotoArg(hashFoto)], opsi); }
 
   /**
    * Alur satu transaksi, sama dengan state UI di Session 10:

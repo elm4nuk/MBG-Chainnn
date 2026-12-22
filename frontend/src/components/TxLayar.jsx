@@ -22,7 +22,7 @@ export default function TxLayar({ tx, teks, onSelesai, labelSelesai = 'Kembali k
             ? 'Dikirim ke jaringan Sepolia… biasanya 15–30 detik. Hasil baru ditampilkan setelah blok mengonfirmasi.'
             : 'Biasanya hanya beberapa detik. Hasil baru ditampilkan setelah blok mengonfirmasi.'}</p>
           <ol className="steps">
-            <li className={kirim ? 'done' : 'now'}><span className="ic">{kirim && <Ikon n="check" />}</span><span>{kirim ? `Dikirim · ${jam(tx.dikirim)}` : 'Memeriksa aturan smart contract'}</span></li>
+            <li className={kirim ? 'done' : 'now'}><span className="ic">{kirim && <Ikon n="check" />}</span><span>{kirim ? `Dikirim · ${jam(tx.dikirim)}` : tx.mengunggah ? 'Mengunggah foto bukti ke database' : 'Memeriksa aturan smart contract'}</span></li>
             <li className={kirim ? 'now' : 'todo'}><span className="ic" /><span>Menunggu konfirmasi jaringan</span></li>
             <li className="todo"><span className="ic" /><span>Tercatat permanen</span></li>
           </ol>

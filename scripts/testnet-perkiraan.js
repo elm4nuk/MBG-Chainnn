@@ -58,9 +58,9 @@ export async function ukurGas() {
     for (let k = 0; k < a.kali; k++) {
       await kirim(a.dapur, 'daftarkanBatch', [a.sekolahId, 'Nasi, ayam teriyaki, tumis buncis, pisang', 120]);
       const id = await publik.readContract({ address: alamat, abi: artefak.abi, functionName: 'jumlahBatch' });
-      await kirim(a.dapur, 'catatSelesaiMasak', [id]);
+      await kirim(a.dapur, 'catatSelesaiMasak', [id, `0x${'ab'.repeat(32)}`]); // hash foto bukti (fotonya di database)
       await kirim(a.kurir, 'ambilBatch', [id]);
-      await kirim(a.pic, 'terimaBatch', [id, 120]);
+      await kirim(a.pic, 'terimaBatch', [id, 120, `0x${'0'.repeat(64)}`]);
       await kirim(a.pic, 'catatPenyajian', [id, 118]);
       jumlahTx += 5;
     }
